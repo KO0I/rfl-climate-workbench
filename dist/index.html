@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><link rel="icon" type="image/x-icon" href="./climate-workbench.ico"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Planetary Climate Workbench</title><meta name="description" content="Explore rocky terrain and climates, and simulate rotating gas giant shells with MagIC in your browser."><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="saturn.css"><link rel="stylesheet" href="chipchirp-theme.css"><link rel="stylesheet" href="chipchirp-ui.css"></head><body><header><span class="brand cc-wordmark"><span class="cc-glyph" aria-hidden="true">𓐍</span><span>Planetary Climate <span>Workbench</span></span></span><span class="tag" id="model-resolution">T21 · 64 × 32 · 10 levels</span></header><main><div class="workspace-nav"><div class="tabs" role="tablist" aria-label="Lab views"><button id="tab-climate" role="tab" aria-controls="panel-climate" aria-selected="true" tabindex="0">Climate map</button><button id="tab-planet" role="tab" aria-controls="panel-planet" aria-selected="false" tabindex="-1">Planet tool</button><button id="tab-atmosphere" role="tab" aria-controls="panel-atmosphere" aria-selected="false" tabindex="-1">Upper atmosphere</button><button id="tab-gas" role="tab" aria-controls="panel-gas" aria-selected="false" tabindex="-1">Gas giants</button><button id="tab-storms" role="tab" aria-controls="panel-storms" aria-selected="false" tabindex="-1">Polar storms</button></div><span id="extreme-warning" class="extreme-warning" role="status" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 2 23 22H1Z" fill="currentColor"/><path d="M12 8v6" stroke="#1b1705" stroke-width="2.5" stroke-linecap="round"/><circle cx="12" cy="18" r="1.4" fill="#1b1705"/></svg><span>Extreme conditions</span></span></div><aside id="rocky-settings"><h1>Explore a rocky world.</h1><p class="intro">From frozen ice to vaporized rock.</p>
+<!doctype html><html lang="en"><head><link rel="icon" type="image/x-icon" href="./climate-workbench.ico"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Planetary Climate Workbench</title><meta name="description" content="Explore rocky terrain and climates, and simulate rotating gas giant shells with MagIC in your browser."><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="saturn.css"><link rel="stylesheet" href="chipchirp-theme.css"><link rel="stylesheet" href="chipchirp-ui.css"></head><body><header><span class="brand cc-wordmark"><span class="cc-glyph" aria-hidden="true">𓐍</span><span>Planetary Climate <span>Workbench</span></span></span><span class="tag" id="model-resolution">T21 · 64 × 32 · 10 levels</span></header><main><div class="workspace-nav"><div class="tabs" role="tablist" aria-label="Lab views"><button id="tab-climate" role="tab" aria-controls="panel-climate" aria-selected="true" tabindex="0">Climate map</button><button id="tab-planet" role="tab" aria-controls="panel-planet" aria-selected="false" tabindex="-1">Planet tool</button><button id="tab-atmosphere" role="tab" aria-controls="panel-atmosphere" aria-selected="false" tabindex="-1">Upper atmosphere</button><button id="tab-storms" role="tab" aria-controls="panel-storms" aria-selected="false" tabindex="-1">Polar storms</button></div><span id="extreme-warning" class="extreme-warning" role="status" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 2 23 22H1Z" fill="currentColor"/><path d="M12 8v6" stroke="#1b1705" stroke-width="2.5" stroke-linecap="round"/><circle cx="12" cy="18" r="1.4" fill="#1b1705"/></svg><span>Extreme conditions</span></span></div><aside id="rocky-settings"><h1>Explore a rocky world.</h1><p class="intro">From frozen ice to vaporized rock.</p>
 <section class="world-controls" aria-labelledby="terrain-title">
 <h2 id="terrain-title" class="terrain-heading">Terrain generation</h2>
 <div class="world-choice-row"><label for="planet-type">Planet type<select id="planet-type"></select></label><label for="surface-resolution">Display resolution<select id="surface-resolution" aria-describedby="resolution-note"><option value="low">Low res</option><option value="high">High res · 2× each axis</option></select></label></div><p id="resolution-note" class="control-note">Display: 64 × 32. Climate stays 64 × 32 at 30-minute steps. Changing resolution resets the simulation.</p>
@@ -46,9 +46,8 @@
 <button id="randomize" type="button">Randomize world</button>
 <details class="random-rules"><summary>Random rules &amp; model limits</summary><p id="random-weights"></p><p>These are exploration weights, not measured planet frequencies. A class can repeat with different conditions.</p><p><strong>Rocky climates:</strong> nitrogen-rich air and the planet tool’s terrain. Random sunlight is 1050–1500 W/m²; CO₂ is 100–900 ppm, conditional on sunlight; rotation is 0.8–3 Earth days. Stronger sunlight lowers the CO₂ ceiling. Manual ExoPlaSim bounds remain 800–1800 W/m², 10–2000 ppm and 0.5–10 days.</p><p><strong>Extreme surfaces:</strong> atmosphere, sunlight, pressure and albedo are linked. Cold gas is screened for condensation; steam stays above 650 K; molten worlds need a dayside maximum above 1700 K. These are approximate screens, not validated phase boundaries.</p><p>All random choices have a field model. Some manually chosen gas combinations remain appearance-only. For extreme estimates, the day length is a thermal smoothing parameter, not a solved orbit. Run length applies only to ExoPlaSim; extreme estimates have no elapsed simulation time.</p></details></section>
 <div class="experiment-heading"><span id="engine-label" class="eyebrow">EXOPLASIM</span><h2 id="experiment-title">Climate experiment</h2></div><p id="model-scope" class="scope" aria-live="polite"></p><form id="config"><label>Stellar flux <span>W/m²</span><input id="flux" type="number" min="800" max="1800" step="1" value="1367" required></label><label>Carbon dioxide <span>ppm</span><input id="co2" type="number" min="10" max="2000" step="1" value="360" required></label><label><span id="rotation-label" class="input-label">Rotation period</span> <span>Earth days</span><input id="rotation" type="number" min="0.5" max="10" step="0.1" value="1" required></label><label>Run length <span>Earth days</span><select id="days"><option value="1">1 day · quick check</option><option value="10" selected>10 days</option><option value="30">30 days</option><option value="360">360 days</option></select></label><label hidden>Atmospheric pressure <span>bar</span><input id="pressure" type="number" min="0" max="150" step="any" value="0"></label><label hidden>Bond albedo <span>reflected fraction</span><input id="albedo" type="number" min="0.05" max="0.85" step="0.01" value="0.3"></label><div class="run-action"><button class="primary" id="run" type="submit" aria-describedby="run-help">Run simulation</button><p id="run-help" class="control-note">Uses the climate options above.</p></div></form><div class="actions"><button id="pause" disabled>Pause</button><button id="reset" disabled>Reset</button></div><p id="status" role="status">Ready to start</p><progress id="progress" value="0" max="1" aria-label="Simulation progress"></progress><details><summary>Model & limitations</summary><p>Experimental browser port of ExoPlaSim’s Fortran model. RFL terrestrial geography, seasonal sunlight, one CPU worker. Climate always uses the original 64 × 32 grid. High display resolution adds visual detail; elevation is smoothed by the spectral model. The oversized cloud shell is an artistic projection, not a modeled cloud altitude. The model starts from an unequilibrated atmosphere; short runs show weather spin-up, not a settled climate.</p><p>Keep the tab open while running. Large runs take time, especially on a phone. This spherical model does not simulate a Banks Orbital.</p><a href="https://exoplasim.readthedocs.io/en/latest/" target="_blank" rel="noreferrer">ExoPlaSim documentation</a><br><a href="source.zip">Download source & build notes</a><br><a href="validation.html">Port verification</a><br><a href="LICENSE-ExoPlaSim.txt">Model license · GPL-2.0</a></details></aside><aside id="gas-settings" hidden>
-<span class="eyebrow">GAS GIANTS</span><h1>Gas giant dynamics.</h1>
-<p class="intro">A rotating fluid shell, with no solid surface terrain.</p>
-<label for="gas-mode">Model preset<select id="gas-mode"><option value="magic">MagIC · computed fluid shell</option><option value="saturn">Saturn-like · hexagon &amp; decagon (approx.)</option><option value="jupiter">Jupiter-like · cloud layers &amp; glowing core (approx.)</option></select></label>
+<span class="eyebrow">GAS GIANTS</span><h1>Polar storms</h1>
+<label for="gas-mode">Model preset<select id="gas-mode"><option value="ice">Ice giant · methane cirrus</option><option value="water">Water giant · thunderstorms</option><option value="storms">Class I · Jupiter pressure layers</option><option value="saturn">Saturn-like · hexagon &amp; decagon (approx.)</option><option value="jupiter">Jupiter-like / Class I · cloud layers &amp; glowing core (approx.)</option></select></label>
 <div id="saturn-controls" hidden>
 <div class="saturn-material-heading"><span id="saturn-material-kind" class="eyebrow">CLOUD APPEARANCE</span><h2 id="saturn-control-layer">Stratospheric haze</h2></div>
 <div id="saturn-layer-controls"></div>
@@ -67,26 +66,14 @@
 </div>
 <a href="saturn-neutral-drone.xpm" download>Neutral drone XPM sphere</a><p id="saturn-xpm-status" class="control-note">Glass optics and mirror-core proportions reused from XPM Workbench.</p>
 </details>
-</div><div id="gas-magic-settings">
-<form id="gas-config">
-<label for="gas-preset">Experiment<select id="gas-preset"><option value="shallow">Shallow gas shell</option><option value="deep">Deep stratified shell</option><option value="gentle">Gentle convection</option></select></label>
-<label for="gas-resolution">Simulation resolution<select id="gas-resolution" aria-describedby="gas-resolution-note"><option value="128">128 × 64 × 17 · standard</option><option value="192">192 × 96 × 25 · finer</option></select></label>
-<p id="gas-resolution-note" class="control-note">Longitude × latitude × radial levels. Higher resolution uses more memory and takes longer, especially on phones. Map: 768 × 384 pixels.</p>
-<label for="gas-ra">Convection forcing · Rayleigh<input id="gas-ra" type="number" min="10000" max="2000000" step="any" value="150000" required></label>
-<label for="gas-ek">Rotation / viscosity · Ekman<input id="gas-ek" type="number" min="0.0003" max="0.01" step="any" value="0.001" required></label>
-<p class="control-note">Lower Ekman means stronger rotational influence.</p>
-<label for="gas-pr">Viscosity / heat diffusion · Prandtl<input id="gas-pr" type="number" min="0.3" max="3" step="0.1" value="1" required></label>
-<label for="gas-strat">Density scale heights <output id="gas-strat-value">3.0</output><input id="gas-strat" type="range" min="0" max="5" step="0.1" value="3"></label>
-<label for="gas-radratio">Inner / outer radius <output id="gas-radratio-value">0.60</output><input id="gas-radratio" type="range" min="0.35" max="0.8" step="0.01" value="0.6"></label>
-<label for="gas-perturbation">Initial entropy perturbation<input id="gas-perturbation" type="number" min="0.01" max="1" step="0.01" value="0.1" required></label>
-<label for="gas-steps">Run length<select id="gas-steps"><option value="100">100 steps · smoke test</option><option value="1000" selected>1,000 steps · spin-up</option><option value="3000">3,000 steps</option><option value="10000">10,000 steps · longer run</option></select></label>
-<button id="gas-run" class="primary" type="submit">Run MagIC simulation</button></form>
-<div class="actions"><button id="gas-pause" type="button" disabled>Pause</button><button id="gas-stop" type="button" disabled>Stop</button></div>
-<p id="gas-status" role="status">Ready to run on this device.</p><progress id="gas-progress" value="0" max="1" aria-label="MagIC simulation progress"></progress>
-<p class="control-note">Keep this page open. Short runs show the atmosphere spinning up; developed jets can take much longer.</p>
-<details><summary>Physics &amp; numerical limits</summary><p>The actual MagIC Fortran solver runs in a background worker: anelastic convection, Coriolis force, entropy transport, and a polytropic density profile. At zero stratification it uses the Boussinesq limit.</p><p>Both shell boundaries are stress-free and impermeable, with fixed entropy. This experiment has no magnetic field, radiative transfer, condensation, or cloud microphysics. Cloud colors are an artistic rendering of entropy variations.</p><p>These small grids are for exploration. Strong forcing, low Ekman numbers and thin or strongly stratified shells may be under-resolved. Finer resolution and convergence studies are needed for scientific use.</p><p>Time is in d²/ν, velocity in ν/d, and entropy is dimensionless. Here d is shell thickness and ν is kinematic viscosity. Colors do not imply a measured temperature or cloud species.</p><a href="https://magic-sph.github.io/" target="_blank" rel="noreferrer">MagIC documentation</a><br><a href="magic-source.zip">MagIC source &amp; build notes</a><br><a href="LICENSE-MagIC.txt">MagIC license · GPL-3.0</a></details>
-</div></aside><aside id="storms-settings" hidden>
-<span class="eyebrow">POLAR STORMS</span><h1>Polygonal polar vortices.</h1><p class="intro">Two dimensionless numbers decide how many sides a polar storm grows.</p>
+</div><div id="storms-settings">
+<div class="storms-wind-options">
+<label>Wind source<select id="storms-source"><option value="tank">Tank model</option><option value="magic" disabled>MagIC shell</option></select></label>
+<label>Tank pattern over MagIC<select id="storms-poles" disabled><option value="both">Both poles</option><option value="north">North only</option><option value="south">South only</option><option value="none">Neither · full MagIC</option></select></label>
+</div>
+<p id="storms-source-note" class="control-note">Open Advanced Weather below the globe to run MagIC and send its winds here.</p>
+
+<p class="intro">Change the jet speed and viscosity to reshape the polar vortex.</p>
 <label for="storms-ro">Rossby number · log₁₀ Ro <output id="storms-ro-value">−1.61</output><input id="storms-ro" type="range" min="-2.6" max="0" step="0.01" value="-1.61"></label>
 <label for="storms-e">Ekman number · log₁₀ E <output id="storms-e-value">−4.72</output><input id="storms-e" type="range" min="-6" max="-3" step="0.01" value="-4.72"></label>
 <p class="control-note">Or click and drag the point on the regime map. Ro = U/(fL) and E = ν/(fL²), with f = 2Ω at the pole and L the jet’s distance from it.</p>
@@ -106,7 +93,7 @@
 <p>Below E = 10⁻⁵ the diagram is extrapolated: it assumes the m ∝ E^(−1/4) layer-thinning trend persists, with m capped at 10. The dotted rectangle marks the parameter region the tank experiments actually covered.</p>
 <p>Both polar views are appearance models — prescribed kinematics, not a fluid solution. The chaotic wedge is drawn as an irregular m = 3 meander by license. As a check, Saturn’s north polar jet (10.7 h rotation, 100 m/s at 12° colatitude, ν = 10⁶ m²/s) lands on m = 6 — the observed hexagon.</p>
 </details>
-</aside><section class="workspace">
+</div></aside><section class="workspace">
 
 <div class="toolbar" id="field-toolbar"><div><span id="output-kind" class="eyebrow">RFL TERRESTRIAL SURFACE</span><h2 id="field-title">Surface colors</h2></div><label class="field-select">Wrap / map layer<select id="field" aria-describedby="field-help"><option value="surface">Planet tool colors</option><option value="biome">Terrestrial biomes · 18 regions</option><option value="elevation">Terrain elevation</option><option value="temperature" disabled>Air temperature · K</option><option value="surfaceTemperature" disabled>Surface temperature · K</option><option value="cloud" disabled>Cloud cover · %</option><option value="wind" disabled>Near-surface wind · m/s</option><option value="pressure" disabled>Surface pressure</option></select></label></div><p id="field-help" class="control-note field-help">Simulated layers become available with the first output frame.</p>
 <details id="biome-key" class="biome-key" hidden open><summary>Terrestrial biome legend · 18 regions</summary><div id="biome-key-grid" class="biome-key-grid" aria-label="Terrestrial biome colors"></div><p class="control-note">Regions are provisional: cloudiness is not rainfall; true biome prediction requires long-term precipitation, soil water and seasonal climate.</p></details>
@@ -123,8 +110,63 @@
 <div class="palette-actions"><button id="palette-import" type="button">Open palette file…</button><input id="palette-file" type="file" accept=".png,.bmp,.xpm,.xpm2,image/png,image/bmp" hidden><button id="palette-png" type="button">Save PNG sprite</button><button id="palette-bmp" type="button">Save BMP</button><button id="palette-xpm" type="button">Save XPM</button><button id="palette-reset" type="button">Reset colors</button></div><p id="palette-status" class="control-note" role="status"></p>
 <details class="palette-all"><summary>All twenty colors</summary><div id="palette-grid"></div></details></section>
 </section>
-<section id="panel-gas" class="tab-panel" role="tabpanel" aria-labelledby="tab-gas" hidden>
-<div id="gas-magic-output"><div class="gas-heading"><div><span id="gas-output-kind" class="eyebrow">MAGIC · GAS SHELL</span><h2>Gas giant weather patterns</h2></div><span id="gas-state" class="mode">Ready</span></div>
+<section id="panel-storms" class="tab-panel" role="tabpanel" aria-labelledby="tab-storms" hidden>
+<div id="storms-output">
+<div class="storms-globe-section">
+<div class="gas-heading"><div><span class="eyebrow" id="storms-profile">ICE GIANT</span><h2>Polar winds by depth</h2></div><span id="storms-state" class="mode" role="status">Paused</span></div>
+<div class="storms-explorer">
+<div class="storms-instruments">
+<div id="storms-depth">
+<span class="eyebrow" id="storms-layer-count"></span>
+<h3 id="storms-layer-name"></h3>
+<div id="storms-layer-physical"></div>
+<input id="storms-layer" type="range" min="1" max="8" step="1" value="1" aria-label="Layer depth">
+<div class="storms-view-toggle"><button type="button" id="storms-up">Shallower</button><button type="button" id="storms-down">Deeper</button><button type="button" id="storms-auto" aria-pressed="true">Auto descent</button></div>
+</div>
+<div class="storms-view-toggle" role="group" aria-label="Globe appearance">
+<button type="button" id="storms-rfl" aria-pressed="true">RFL clouds</button>
+<button type="button" id="storms-contours" aria-pressed="false">Streamlines</button>
+<button type="button" id="storms-lines" aria-pressed="true">Contour lines</button>
+<button type="button" id="storms-impact" hidden>Impact ice</button>
+<button type="button" id="storms-lightning" aria-pressed="true" hidden>Lightning</button>
+</div>
+
+<div class="storms-view-toggle"><button id="storms-pause" type="button">Pause animation</button><button type="button" id="storms-spin" aria-pressed="true">Rotate globe</button></div>
+<p class="control-note" id="storms-appearance" role="status">Streamlines show the wind on concentric shells. Drag the globe or use the arrow keys to rotate.</p>
+</div>
+<figure class="storms-globe"><canvas id="storms-globe" width="1024" height="1024" tabindex="0" role="img" aria-label="Sphere with animated streamlines: selected spherical wind field. Drag or use arrow keys to rotate."></canvas>
+<div class="actions storms-globe-views"><button id="storms-globe-north" type="button">North pole</button><button id="storms-globe-equator" type="button">Equator</button><button id="storms-globe-south" type="button">South pole</button></div>
+<p class="control-note">Shell spacing is exaggerated. Lines trace half the peak wind speed on each layer and the rim of the polar jet.</p>
+</figure>
+</div>
+<div id="storms-shells" hidden>
+<p class="control-note">Each hue marks a MagIC radius. Contours trace half of that shell’s peak horizontal speed and the selected tank rims. Full descent samples up to eight levels down to the inner boundary. Both views follow the checked levels. The four exported decks stay fixed.</p>
+<div class="actions"><button type="button" id="storms-descent">Full descent</button><button type="button" id="storms-all">Show all levels</button><button type="button" id="storms-decks">Show exported levels</button></div>
+<div id="storms-levels" role="group" aria-label="Visible MagIC levels"></div>
+</div>
+
+</div>
+
+<details id="storms-advanced"><summary>Advanced Weather: magIC</summary>
+<div class="storms-solver"><div id="gas-magic-settings">
+<form id="gas-config">
+<label for="gas-preset">Experiment<select id="gas-preset"><option value="shallow">Shallow gas shell</option><option value="deep">Deep stratified shell</option><option value="gentle">Gentle convection</option></select></label>
+<label for="gas-resolution">Simulation resolution<select id="gas-resolution" aria-describedby="gas-resolution-note"><option value="128">128 × 64 × 17 · standard</option><option value="192">192 × 96 × 25 · finer</option></select></label>
+<p id="gas-resolution-note" class="control-note">Longitude × latitude × radial levels. Higher resolution uses more memory and takes longer, especially on phones. Map: 768 × 384 pixels.</p>
+<label for="gas-ra">Convection forcing · Rayleigh<input id="gas-ra" type="number" min="10000" max="2000000" step="any" value="150000" required></label>
+<label for="gas-ek">Rotation / viscosity · Ekman<input id="gas-ek" type="number" min="0.0003" max="0.01" step="any" value="0.001" required></label>
+<p class="control-note">Lower Ekman means stronger rotational influence.</p>
+<label for="gas-pr">Viscosity / heat diffusion · Prandtl<input id="gas-pr" type="number" min="0.3" max="3" step="0.1" value="1" required></label>
+<label for="gas-strat">Density scale heights <output id="gas-strat-value">3.0</output><input id="gas-strat" type="range" min="0" max="5" step="0.1" value="3"></label>
+<label for="gas-radratio">Inner / outer radius <output id="gas-radratio-value">0.60</output><input id="gas-radratio" type="range" min="0.35" max="0.8" step="0.01" value="0.6"></label>
+<label for="gas-perturbation">Initial entropy perturbation<input id="gas-perturbation" type="number" min="0.01" max="1" step="0.01" value="0.1" required></label>
+<label for="gas-steps">Run length<select id="gas-steps"><option value="100">100 steps · smoke test</option><option value="1000" selected>1,000 steps · spin-up</option><option value="3000">3,000 steps</option><option value="10000">10,000 steps · longer run</option></select></label>
+<button id="gas-run" class="primary" type="submit">Run MagIC simulation</button></form>
+<div class="actions"><button id="gas-pause" type="button" disabled>Pause</button><button id="gas-stop" type="button" disabled>Stop</button></div>
+<p id="gas-status" role="status">Ready to run on this device.</p><progress id="gas-progress" value="0" max="1" aria-label="MagIC simulation progress"></progress>
+<p class="control-note">Keep this page open. Short runs show the atmosphere spinning up; developed jets can take much longer.</p>
+<details><summary>Physics &amp; numerical limits</summary><p>The actual MagIC Fortran solver runs in a background worker: anelastic convection, Coriolis force, entropy transport, and a polytropic density profile. At zero stratification it uses the Boussinesq limit.</p><p>Both shell boundaries are stress-free and impermeable, with fixed entropy. This experiment has no magnetic field, radiative transfer, condensation, or cloud microphysics. Cloud colors are an artistic rendering of entropy variations.</p><p>These small grids are for exploration. Strong forcing, low Ekman numbers and thin or strongly stratified shells may be under-resolved. Finer resolution and convergence studies are needed for scientific use.</p><p>Time is in d²/ν, velocity in ν/d, and entropy is dimensionless. Here d is shell thickness and ν is kinematic viscosity. Colors do not imply a measured temperature or cloud species.</p><a href="https://magic-sph.github.io/" target="_blank" rel="noreferrer">MagIC documentation</a><br><a href="magic-source.zip">MagIC source &amp; build notes</a><br><a href="LICENSE-MagIC.txt">MagIC license · GPL-3.0</a></details>
+</div><div id="gas-magic-output"><div class="gas-heading"><div><span id="gas-output-kind" class="eyebrow">MAGIC · GAS SHELL</span><h2>Gas giant weather patterns</h2></div><span id="gas-state" class="mode">Ready</span></div>
 <div class="gas-view-options"><label for="gas-layer">Display field<select id="gas-layer"><option value="appearance">Cloud appearance · entropy colors</option><option value="entropy">Entropy anomaly</option><option value="east">Eastward velocity</option><option value="radial">Radial velocity</option><option value="speed">Flow speed</option></select></label><label for="gas-colors">Appearance palette<select id="gas-colors"><option value="jovian">Jovian · cream &amp; ochre</option><option value="saturn">Saturnian · pale gold</option><option value="neptune">Ice giant · blue</option></select></label></div>
 <p id="gas-layer-note" class="control-note">Cloud appearance colors the computed entropy variations. MagIC does not calculate visible clouds.</p>
 <div class="gas-visuals"><div class="gas-globe-wrap"><canvas id="gas-globe" width="512" height="512" tabindex="0" role="img" aria-label="MagIC gas shell. Drag or use arrow keys to rotate."></canvas><p class="control-note">Drag or use arrow keys to rotate</p></div><div class="gas-flat-wrap"><div class="gas-map-caption"><span>Longitude / latitude</span><span>90° N</span></div><canvas id="gas-map" width="768" height="384" role="img" aria-label="MagIC gas shell field, longitude from 180 degrees west to 180 degrees east, north at top."></canvas><div class="terrain-map-longitudes" aria-hidden="true"><span>180° W</span><span>0°</span><span>180° E</span></div><p id="gas-empty" class="control-note">Run MagIC to compute the first field.</p></div></div>
@@ -132,8 +174,41 @@
 <div class="legend"><span id="gas-low">—</span><div id="gas-gradient"></div><span id="gas-high">—</span></div>
 <div class="gas-replay"><div class="actions"><button id="gas-play" type="button" disabled>Play replay</button><button id="gas-latest" type="button" disabled>Latest frame</button></div><label for="gas-time">Replay frame <output id="gas-time-value">No frames</output><input id="gas-time" type="range" min="0" max="0" step="1" value="0" disabled></label></div>
 <div class="readouts"><div><span>Simulated rotations</span><strong id="gas-rotations">—</strong></div><div><span>Model time · d²/ν</span><strong id="gas-model-time">—</strong></div><div><span>Computed grid</span><strong id="gas-grid">—</strong></div></div>
-<div class="gas-export"><button id="gas-export" type="button" disabled>Export current shell fields</button><button id="gas-namelist" type="button">Download MagIC input</button></div>
+<div class="gas-export"><button type="button" id="gas-send-storms" disabled>Send wind to Polar Storms</button><button id="gas-export" type="button" disabled>Export current shell fields</button><button id="gas-namelist" type="button">Download MagIC input</button></div>
 <details><summary>MagIC run log</summary><pre id="gas-log">Waiting for a run.</pre></details></div>
+</div>
+</details>
+<div class="gas-heading"><div><span class="eyebrow">ROTATING-TANK REGIME RELATION</span><h2>Which polygon forms at the pole?</h2></div></div>
+<div class="storms-layout">
+<div class="storms-map-wrap"><svg id="storms-map" viewBox="0 0 560 420" role="img" aria-label="Regime map of Rossby number versus Ekman number, with a draggable point"></svg>
+<p class="control-note">Dashed: onset Ro = 27·E^0.72 · fine dots: wavenumber bands · dash-dot: chaos boundary · dotted rectangle: covered by tank experiments. Click or drag to move the point.</p></div>
+<figure class="storms-pole"><figcaption><span id="storms-caption">North polar view · hexagon · m = 6</span></figcaption><canvas id="storms-pole" width="288" height="288" role="img" aria-label="North polar storm appearance for the current regime point"></canvas>
+<div class="storms-view-toggle" role="group" aria-label="Polar view style"><button id="storms-view-bands" type="button" aria-pressed="false">Cloud bands</button><button id="storms-view-dye" type="button" aria-pressed="true">Tank dye streaks</button></div>
+<div id="storms-dye-controls" class="storms-dye-controls"><label for="storms-dye-color">Streak colors<select id="storms-dye-color"><option value="theme" selected>Theme purple</option><option value="rainbow">Rainbow · direction</option><option value="heatmap">Heatmap · speed</option><option value="radius">Spectrum · radius</option></select></label><label for="storms-trail-length">Stream length <output id="storms-trail-value">48</output><input id="storms-trail-length" type="range" min="12" max="120" step="4" value="48"></label></div>
+<p id="storms-note" class="control-note"></p>
+</figure>
+</div>
+<div class="readouts"><div><span>Rossby number</span><strong id="storms-ro-readout">—</strong></div><div><span>Ekman number</span><strong id="storms-e-readout">—</strong></div><div><span>Wavenumber</span><strong id="storms-m-readout">—</strong></div></div>
+<section class="storms-cloud-export" aria-labelledby="storms-cloud-title">
+<h3 id="storms-cloud-title">Cloud layers for RFL</h3>
+<label for="storms-photo">Cloud detail from a cylindrical map (optional)</label>
+<input id="storms-photo" type="file" accept="image/jpeg,image/png">
+<div class="storms-cloud-options">
+<label>North polar detail<input id="storms-photo-north" type="file" accept="image/jpeg,image/png"></label>
+<label>South polar detail<input id="storms-photo-south" type="file" accept="image/jpeg,image/png"></label>
+</div>
+<button id="storms-photo-clear" type="button" disabled>Remove maps</button>
+<p class="control-note">Choose a north-up 2:1 global map without grid lines, such as JunoCam PJ57 RGB. Optional pole maps should be square, centered on the pole and extend to 45° at the edges. A narrow title strip above the square is cropped automatically. Local contrast adds 2048 × 1024 detail inside the moving cloud regions. The file stays on this device.</p>
+<p>Turn this spherical wind pattern into four cloud decks. Coverage and wind maps preserve the polar vortices, bands and any passing storms present when you build the pack.</p>
+<div class="storms-cloud-options"><label for="storms-cloud-resolution">Texture resolution<select id="storms-cloud-resolution"><option value="128">128 × 64 · compact</option><option value="256">256 × 128 · detailed</option></select></label><label for="storms-cloud-seed">Cloud seed<input id="storms-cloud-seed" type="number" min="0" max="4294967295" step="1" value="1610"></label><label for="storms-cloud-coverage">Cloud amount<input id="storms-cloud-coverage" type="range" min="0.1" max="0.95" step="0.01" value="0.58"></label></div>
+<div class="actions"><button id="storms-cloud-build" type="button">Build cloud pack</button><button id="storms-cloud-download" type="button" disabled>Download RFL cloud pack</button></div>
+<p id="storms-cloud-status" class="control-note" role="status">Build a cloud pack from the current storm settings.</p>
+<label for="storms-cloud-layer">Preview deck<select id="storms-cloud-layer"><option value="0">Upper haze</option><option value="1">Upper clouds</option><option value="2">Middle clouds</option><option value="3">Deep clouds</option></select></label>
+<canvas id="storms-cloud-preview" width="128" height="64" role="img" aria-label="Cloud coverage map, north at top" hidden></canvas>
+<p class="control-note">Use the downloaded JSON with the RFL loader below. The game loops the baked winds. Cloud depth, color and density are artistic.</p>
+<p><a href="rfl-polar-cloud-loader.zip" download>Download RFL loader &amp; integration example</a> · <a href="polar-cloud-format.html" target="_blank" rel="noopener">Format &amp; coordinates</a></p>
+</section>
+</div>
 <div id="saturn-output" hidden>
 <div class="gas-heading"><div><span id="gas-object-name" class="eyebrow">SATURN-LIKE · SPECULATIVE INTERIOR</span><h2>Below the cloud tops</h2></div><span id="saturn-state" class="mode" role="status">Animating</span></div>
 <div class="saturn-layer-navigation">
@@ -158,24 +233,4 @@
 <div class="atmo-legend"><span>Horizon</span><div id="atmosphere-gradient" role="img" aria-label="Atmosphere palette from horizon to space"></div><span>Space</span></div>
 <div id="atmosphere-swatches" class="swatches"></div><p id="world-detail" class="world-detail"></p><p class="approximation"><span id="palette-source">Daytime colors from RFL’s Earthlike atmosphere.</span> These colors do not tint the climate fields.</p>
 <details class="palette-notes"><summary>About the atmosphere palettes</summary><p>The Earth-like preset uses the exact daytime color anchors from RFL’s Earthlike atmosphere. This gradient is a palette preview; the game also changes its shading with density, viewing angle, sunlight, twilight and night.</p><p>Other atmosphere categories follow the theme of the <a href="https://elite-dangerous.fandom.com/wiki/Atmosphere" target="_blank" rel="noreferrer">Elite Dangerous atmosphere reference</a>. Their palettes are artistic approximations, not verified game color mappings. Noble-gas colors here are artistic choices, not emission colors or predictions from gas identity alone.</p><p>Planet and atmosphere choices update this preview immediately. Cool, temperate and warm rocky worlds with the nitrogen-rich preset also configure the browser climate model. Extreme worlds with supported atmospheres use a separately labeled surface estimate. Remaining combinations are appearance previews.</p></details></section>
-<section id="panel-storms" class="tab-panel" role="tabpanel" aria-labelledby="tab-storms" hidden>
-<div class="gas-heading"><div><span class="eyebrow">ROTATING-TANK REGIME RELATION</span><h2>Which polygon forms at the pole?</h2></div><span id="storms-state" class="mode" role="status">Paused</span></div>
-<div class="storms-layout">
-<div class="storms-map-wrap"><svg id="storms-map" viewBox="0 0 560 420" role="img" aria-label="Regime map of Rossby number versus Ekman number, with a draggable point"></svg>
-<p class="control-note">Dashed: onset Ro = 27·E^0.72 · fine dots: wavenumber bands · dash-dot: chaos boundary · dotted rectangle: covered by tank experiments. Click or drag to move the point.</p></div>
-<figure class="storms-pole"><figcaption><span id="storms-caption">North polar view · hexagon · m = 6</span></figcaption><canvas id="storms-pole" width="288" height="288" role="img" aria-label="North polar storm appearance for the current regime point"></canvas>
-<div class="storms-view-toggle" role="group" aria-label="Polar view style"><button id="storms-view-bands" type="button" aria-pressed="false">Cloud bands</button><button id="storms-view-dye" type="button" aria-pressed="true">Tank dye streaks</button><button id="storms-pause" type="button">Pause animation</button></div>
-<div id="storms-dye-controls" class="storms-dye-controls"><label for="storms-dye-color">Streak colors<select id="storms-dye-color"><option value="theme" selected>Theme purple</option><option value="rainbow">Rainbow · direction</option><option value="heatmap">Heatmap · speed</option><option value="radius">Spectrum · radius</option></select></label><label for="storms-trail-length">Stream length <output id="storms-trail-value">48</output><input id="storms-trail-length" type="range" min="12" max="120" step="4" value="48"></label></div>
-<p id="storms-note" class="control-note"></p>
-</figure>
-</div>
-<div class="readouts"><div><span>Rossby number</span><strong id="storms-ro-readout">—</strong></div><div><span>Ekman number</span><strong id="storms-e-readout">—</strong></div><div><span>Wavenumber</span><strong id="storms-m-readout">—</strong></div></div>
-<div class="storms-globe-section">
-<div class="gas-heading"><div><span class="eyebrow">SPHERICAL STREAMLINE VIEW</span><h2>Two poles, bands &amp; passing storms</h2></div></div>
-<figure class="storms-globe"><canvas id="storms-globe" width="512" height="512" tabindex="0" role="img" aria-label="Sphere with animated streamlines: a polygonal vortex at each pole, zonal bands with Kelvin–Helmholtz waves at their edges, and occasional oval storms. Drag or use arrow keys to rotate."></canvas>
-<div class="actions storms-globe-views"><button id="storms-globe-north" type="button">North pole</button><button id="storms-globe-equator" type="button">Equator</button><button id="storms-globe-south" type="button">South pole</button></div>
-<p class="control-note">Streak particles follow a prescribed wind field on the sphere. Both polar vortices take the wavenumber from the regime map above and share the dye view’s ring geometry and counter-rotating shear; the equatorial band spacing, the Kelvin–Helmholtz waves at the band edges and the passing oval storms are illustrative, not derived from Ro &amp; E. Both poles share the regime wavenumber — observed north/south asymmetries are not modeled.</p>
-</figure>
-</div>
-</section>
 </section></main><script type="module" src="app.js"></script></body></html>

@@ -117,3 +117,33 @@ main>.workspace-nav{grid-column:1/-1;margin:0;padding:12px 26px;background:var(-
 .biome-key-grid .biome-item{display:flex;align-items:center;gap:8px;line-height:1.4;font-size:12px;color:var(--theme-soft)}
 .biome-key-grid .biome-swatch{display:inline-block;flex:0 0 15px;width:15px;height:15px;border-radius:2px;border:1px solid var(--theme-control-border)}
 .biome-key .control-note{margin:12px 0 0;font-size:12px}
+
+#storms-globe{display:block;margin-inline:auto}
+.storms-cloud-export{margin:28px 0;padding:22px 0;border-block:1px solid var(--theme-border)}.storms-cloud-export p{line-height:1.6}.storms-cloud-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}#storms-cloud-preview{height:auto;aspect-ratio:2;max-width:640px;border:1px solid var(--theme-border)}.storms-cloud-export>.actions{flex-wrap:wrap}.storms-cloud-export>.actions button{min-width:180px}@media(max-width:680px){.storms-cloud-options{grid-template-columns:1fr;gap:0}}
+
+/* Give the viewer the space left by the actual header and navigation. */
+#storms-levels {display:flex;flex-wrap:wrap;gap:.45rem;margin:1rem 0}
+#storms-levels label {display:flex;gap:.45rem;align-items:center;padding:.38rem .65rem;border:1px solid var(--theme-border);border-radius:.5rem;font-variant-numeric:tabular-nums}
+#storms-levels input {width:auto;margin:0;accent-color:var(--shell)}
+#storms-levels label::after {content:'';width:.7rem;height:.7rem;border-radius:50%;background:var(--shell)}
+#storms-cloud-preview {width:100%;max-width:100%}
+#storms-levels label[aria-current="true"] {border-color:var(--shell);background:color-mix(in srgb,var(--shell) 12%,transparent)}
+
+.storms-explorer,.storms-solver{display:grid;grid-template-columns:minmax(235px, .85fr) minmax(0,1.5fr);align-items:start;gap:24px}
+.storms-instruments{padding-block:12px}
+.storms-instruments .storms-view-toggle{justify-content:start}
+#storms-depth{padding-bottom:20px;border-bottom:1px solid var(--theme-border);margin-bottom:20px}
+#storms-layer-name{margin:10px 0 6px;font-weight:500;font-size:22px}
+#storms-layer-physical{color:var(--theme-soft);font-size:14px;line-height:1.55;min-height:3.1em}
+#storms-layer{display:block;width:100%;accent-color:var(--theme-violet);margin:10px 0;padding:0}
+#storms-advanced{border-block:1px solid var(--theme-border);padding:16px 0;margin:24px 0 36px}
+#storms-advanced>summary{font-weight:550;cursor:pointer;color:var(--theme-bright)}
+.storms-solver{margin-top:24px}
+.storms-solver>*{min-width:0}
+#gas-config label{display:block;margin-bottom:16px}
+#gas-config select,#gas-config input{display:block;width:100%;margin-top:6px}
+#gas-config output{float:right}
+#gas-config input[type=range]{accent-color:var(--theme-violet)}
+#storms-output .control-note{line-height:1.55}
+@media(max-width:1180px){.storms-solver{grid-template-columns:1fr}}
+@media(max-width:960px){.storms-explorer{grid-template-columns:1fr;gap:8px}.storms-instruments{padding-top:0}#storms-layer-physical{min-height:0}}

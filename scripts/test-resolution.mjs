@@ -1,3 +1,4 @@
+import * as biomes from '../dist/biomes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -60,7 +61,7 @@ function harness(){
    if(!el(id).value||/\bselected\b/.test(attrs))el(id).value=value;
   }
  }
- const tabs=['climate','planet','atmosphere','gas'].map(name=>{const tab=el('tab-'+name);tab.setAttribute('aria-controls','panel-'+name);return tab;});
+ const tabs=['climate','planet','atmosphere','storms'].map(name=>{const tab=el('tab-'+name);tab.setAttribute('aria-controls','panel-'+name);return tab;});
  const generatorTabs=['quick','solver'].map(name=>{const tab=el('generator-tab-'+name);tab.setAttribute('aria-controls','generator-panel-'+name);return tab;});
  const panels=['map','planet'].map(name=>{const panel=new Element();panel.dataset.view=name;return panel;});
  const document={body:{classList:{toggle(){}}},getElementById:el,createElement:()=>{const item=new Element();Object.defineProperty(item,'id',{set(value){this.identifier=value;elements.set(value,this);},get(){return this.identifier;}});return item;},createTextNode:text=>({textContent:text}),
@@ -74,7 +75,7 @@ function harness(){
  const context=vm.createContext({document,window:{addEventListener(){}},ExoConfig:globalThis.ExoConfig,ExoTerrain:globalThis.ExoTerrain,
   initMagicTab:()=>({setActive(){},pauseForClimate(){}}),
   initSaturnTab:()=>({setActive(){},setPreset(){}}),initPolarStormsTab:()=>({setActive(){}}),
-  ...worlds,...surface,...palette,...clouds,Playback,Globe,drawCubeMap,randomSurface,errorMessage,AbortController,Worker,crypto:globalThis.crypto,solverDefaults,solverPreset,solverKnobs,
+  ...biomes,...worlds,...surface,...palette,...clouds,Playback,Globe,drawCubeMap,randomSurface,errorMessage,AbortController,Worker,crypto:globalThis.crypto,solverDefaults,solverPreset,solverKnobs,
   generateSolver:(settings,seed,{signal})=>new Promise((resolve,reject)=>solverLoads.push({settings,seed,signal,resolve,reject})),
   URL:{revokeObjectURL:url=>revoked.push(url)},
   loadClimateEngine:signal=>new Promise(resolve=>loads.push({signal,resolve})),
@@ -98,13 +99,13 @@ function harness(){
  return {el,run,change,start,frame,loads,solverLoads,workers,timers,intervals,revoked,panels};
 }
 
-test('gas tab selects its own controls and restores the rocky workspace without resetting terrain',()=>{
- const h=harness(),before=h.run('terrain');h.run('showTab("gas")');
+test('Polar storms tab selects its own controls and restores the rocky workspace without resetting terrain',()=>{
+ const h=harness(),before=h.run('terrain');h.run('showTab("storms")');
  assert.equal(h.el('rocky-settings').hidden,true);assert.equal(h.el('gas-settings').hidden,false);
- assert.equal(h.el('panel-gas').hidden,false);assert.equal(h.el('panel-climate').hidden,true);
- assert.equal(h.el('field-toolbar').hidden,true);assert.equal(h.el('tab-gas').getAttribute('aria-selected'),'true');
+ assert.equal(h.el('panel-storms').hidden,false);assert.equal(h.el('panel-climate').hidden,true);
+ assert.equal(h.el('field-toolbar').hidden,true);assert.equal(h.el('tab-storms').getAttribute('aria-selected'),'true');
  h.run('showTab("climate")');assert.equal(h.el('rocky-settings').hidden,false);assert.equal(h.el('gas-settings').hidden,true);
- assert.equal(h.el('panel-gas').hidden,true);assert.equal(h.run('terrain'),before);
+ assert.equal(h.el('panel-storms').hidden,true);assert.equal(h.run('terrain'),before);
 });
 
 test('resolution reaches terrain, globe, every map projection and export, then restores low res',()=>{

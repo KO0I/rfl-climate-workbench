@@ -41,7 +41,7 @@ import {readFileSync} from 'node:fs';
 const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
 check('index.html has a Polar storms tab, panel and settings',html.includes('id="tab-storms"')&&html.includes('id="panel-storms"')&&html.includes('id="storms-settings"'));
 const app=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
-check('app.js wires the polar storms tab',app.includes("import {initPolarStormsTab} from './polar-storms.js';")&&app.includes("stormsTab.setActive(name==='storms')"));
+check('app.js wires the polar storms tab',app.includes("import {initPolarStormsTab} from './polar-storms.js';")&&app.includes("stormsTab.setActive(on&&!approximate,mode)"));
 const explorer=readFileSync(new URL('../dist/polar-storms.js',import.meta.url),'utf8');
 check('polar-storms.js reuses the shared regime relation and painter',explorer.includes("from './storm-regime.js'")&&explorer.includes("from './saturn-model.js'"));
 check('tank dye streaks are the default polar view',explorer.includes("let view='dye'")&&explorer.includes("setView('dye')")&&html.includes('id="storms-view-dye" type="button" aria-pressed="true"'));
@@ -50,8 +50,9 @@ check('dye controls provide theme, rainbow, speed heatmap, radius and trail leng
 check('index.html hosts the spherical streamline globe',html.includes('id="storms-globe"')&&html.includes('id="storms-globe-north"')&&html.includes('id="storms-globe-south"'));
 check('polar-storms.js advects sphere streamlines with polar vortices, bands and storms',explorer.includes('function stepGlobe')&&explorer.includes('function spawnStorm')&&explorer.includes('bandSpeed'));
 check('dye theme color follows the page --theme-violet',explorer.includes("themeRGB('--theme-violet'"));
-check('globe poles reuse the dye plate ring geometry and spin rate',explorer.includes('GDEL=3.3,GSIG=4.3')&&explorer.includes('GOs=.45+.55'));
-check('spherical view grows Kelvin-Helmholtz waves between the bands',explorer.includes('KHK')&&explorer.includes('khEnv')&&explorer.includes('KHB=180/7.3'));
+const flow=readFileSync(new URL('../dist/polar-flow.js',import.meta.url),'utf8').replace(/\/\*.*?\*\//g,'').replace(/\s/g,'');
+check('globe poles reuse the dye plate ring geometry and spin rate',flow.includes('GDEL=3.3,GSIG=4.3')&&flow.includes('GOs=.45+.55'));
+check('spherical view grows Kelvin-Helmholtz waves between the bands',flow.includes('KHK')&&flow.includes('khEnv')&&flow.includes('KHB=180/7.3'));
 
 process.exitCode=failures?1:0;
 console.log(failures?failures+' failure(s)':'all checks passed');
