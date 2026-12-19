@@ -1,10 +1,11 @@
+import {jupiterPressureProfile} from './magic-profile.js';
 import './magic-model.js';
 import {Globe} from './planet-tool/globe.js';
 import {errorMessage} from './engine-loader.js';
 const $=id=>document.getElementById(id);
 const base=new URL('./',import.meta.url),keys=Object.keys(GasMagic.defaults);
 const colors={jovian:['#352c43','#8a493b','#ba8353','#e0bd84','#fff0ce'],saturn:['#605446','#af9464','#d4be8a','#eee0b5','#fff7df'],neptune:['#132950','#225990','#348fb4','#89cbda','#d7f5ec'],signed:['#273c83','#499fc7','#e4e9df','#d99254','#942e40'],speed:['#13243d','#286b94','#7dcbc2','#eddf8f','#e97742']};
-export function initMagicTab({beforeRun=()=>{}}={}){
+export function initMagicTab({sendWind,beforeRun=()=>{}}={}){
  const globe=new Globe($('gas-globe')),ctx=$('gas-map').getContext('2d');
  const mapWidth=768,mapHeight=384;
  $('gas-map').width=mapWidth;$('gas-map').height=mapHeight;globe.setSize(512);
@@ -60,7 +61,7 @@ export function initMagicTab({beforeRun=()=>{}}={}){
  }
  function syncFrames(){
   const f=frames[index];$('gas-empty').hidden=Boolean(f);
-  for(const id of ['gas-depth','gas-export','gas-latest'])$(id).disabled=!f;
+  for(const id of ['gas-depth','gas-send-storms','gas-export','gas-latest'])$(id).disabled=!f;
   for(const id of ['gas-play','gas-time'])$(id).disabled=frames.length<2;
   $('gas-time').max=Math.max(0,frames.length-1);$('gas-time').value=index;
   $('gas-time-value').textContent=f?`${index+1} / ${frames.length}${follow?' · latest':''}`:'No frames';
@@ -114,6 +115,18 @@ export function initMagicTab({beforeRun=()=>{}}={}){
   timer=setInterval(()=>{if(index<frames.length-1)index++;else{stopReplay();return;}syncFrames();render();},220);
  };
  $('gas-namelist').onclick=()=>{try{save('magic-input.nml',GasMagic.namelist(getConfig()),'text/plain');}catch(e){$('gas-status').textContent=errorMessage(e);}};
+ $('gas-send-storms').onclick=()=>{
+  const frame=frames[index];
+  if(!frame)return;
+  try{
+   const level=Number($('gas-depth').value),profile=jupiterPressureProfile(frame.radii);
+   const shells=Array.from({length:frame.levels-level},(_,i)=>{
+    const {pressureBar,position}=profile[level+i];
+    return {...GasMagic.shell(frame,level+i),pressureBar,pressurePosition:position};
+   });
+   sendWind(frame,shells,level);
+  }catch(error){$('gas-status').textContent=error.message;}
+ };
  $('gas-export').onclick=()=>{
   const f=frames[index];if(!f)return;const level=Number($('gas-depth').value),s=GasMagic.shell(f,level);
   save('magic-shell-fields.json',JSON.stringify({model:'MagIC',source_revision:f.revision,config:runConfig,parameters:f.parameters,time:f.time,time_unit:'d²/ν',velocity_unit:'ν/d',entropy_unit:'dimensionless',radius_over_outer:s.radius,width:f.width,rows:f.rows,layout:'longitude-major; latitude index varies fastest',longitude_degrees:Array.from({length:f.width},(_,i)=>i*360/f.width),latitude_degrees:Array.from(f.theta,t=>90-t*180/Math.PI),radial_velocity:Array.from(s.radial),southward_velocity:Array.from(s.south),eastward_velocity:Array.from(s.east),entropy:Array.from(s.entropy),entropy_anomaly:Array.from(s.entropy,v=>v-s.mean),appearance:'Artistic entropy colors; no cloud microphysics'},null,2));

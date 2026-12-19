@@ -4,6 +4,16 @@ A static browser workbench for procedural terrain, rocky-world climate, upper
 atmospheres, MagIC gas-shell experiments, and animated Saturn/Jupiter cutaways.
 Includes the site theme, detailed Jupiter cloud tops, and glass/glowing interiors.
 
+## Polar storms
+
+Choose **Water giant · thunderstorms** to descend through anvil tops, towering cumulonimbus, torrential rain and sea squalls. **Lightning** controls the flashes in **RFL clouds**. The last three stops show a fictional methane sea over liquid ammonia and the same impactable glass as the ice giant. Only the four air layers contribute winds to the exported pack.
+
+Open **Polar storms** for the ice giant. Use **Contour lines** to trace the half-peak wind speed on each shell and the spinning polygon at the pole. **Streamlines** shows the same winds across concentric shells. Use **Deeper** and **Shallower** to inspect five atmospheric layers, or follow **Auto descent** to the sixth stop, **Metallized water ice**. In **RFL clouds**, choose **Impact ice** to strike the center of the globe. Blue-white lightning forks above the glass for three seconds. Use **Lightning** to hide the discharge. The fractures cool and rotate with the ice. The solid boundary has no winds and is excluded from the four-channel cloud export. The **Class I** preset retains the Jupiter pressure guide, and the Saturn and Jupiter cutaways remain in the model selector.
+
+In **RFL clouds**, high methane cirrus casts blue shadows that race over the concentrated haze. Methane snow falls below that haze into the thickest bank of clouds, formed from hydrogen sulfide. Winds slow with depth while the polar jet stays aligned. Snow shares the haze wind map. The storm deck fades to indigo, with blue flashes lighting the clouds from within. During descent the last daylight disappears before the red-orange veins in the ice come into view. The palette at depth is an artistic interpretation.
+
+For computed winds, expand **Advanced Weather: magIC** below the globe. Run the solver, choose a developed frame and depth, and select **Send wind to Polar Storms**. This captures the selected winds and folds the solver away. Use **Tank pattern over MagIC** to choose which caps retain the laboratory jet.
+
 ## Run locally
 
 From this directory:

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {encodePolarClouds,decodePolarClouds,samplePolarCoverage,samplePolarVolume} from '../dist/polar-clouds.js';
-import {preparePolarFlow} from '../dist/polar-flow.js';
+import {preparePolarFlow,prepareCloudFlow,flowSpeedContour} from '../dist/polar-flow.js';
 const state={Ro:10**-1.61,E:10**-4.72,regime:'polygon',m:6,time:5,phaseN:.28,phaseS:-.28,storms:[{lat:28,lon:34,sigma:8,gamma:18,age:7,life:22}]};
 const pack=encodePolarClouds(state),decoded=decodePolarClouds(JSON.parse(JSON.stringify(pack)));
 test('compact pack roundtrips four distinct correlated decks and exact snapshot state',()=>{
@@ -37,4 +37,44 @@ test('maps wrap at longitude seam, agree at poles, animate continuously and stay
 test('invalid and oversized packs fail before allocating textures',()=>{
  for(const p of [{...pack,version:2},{...pack,width:8192},{...pack,layers:[]},{...pack,wind:{...pack.wind,scale:NaN}},{...pack,density:{...pack.density,data:'AAAA'}}])assert.throws(()=>decodePolarClouds(p));
  assert.throws(()=>encodePolarClouds({...state,Ro:NaN}));assert.throws(()=>encodePolarClouds(state,{width:1024}));
+});
+
+test('ice deck contours and exported velocities follow winds that slow with depth', () => {
+  const snapshot = {...state, iceGiant:true};
+  const baked = decodePolarClouds(encodePolarClouds(snapshot));
+  const {width, height, wind} = baked.pack;
+  assert.equal(baked.pack.animation.suggested_time_scale, .08);
+  assert.equal(baked.pack.layers.length, 4);
+  assert.match(baked.pack.layers[1].name, /haze and methane snow/i);
+  assert.match(baked.pack.layers[2].name, /hydrogen sulfide/i);
+  const row = 26, col = 71;
+  const lat = (.5 - row / (height - 1)) * Math.PI;
+  const lon = ((col + .5) / width - .5) * Math.PI * 2;
+  const point = {x:Math.cos(lat)*Math.cos(lon), y:Math.sin(lat), z:Math.cos(lat)*Math.sin(lon)};
+  let last = Infinity;
+  const cap = {x:Math.sin(.2), y:Math.cos(.2), z:0};
+  const jet = preparePolarFlow(state)(cap);
+  for (let deck = 0; deck < 4; deck++) {
+    const sample = prepareCloudFlow(snapshot, null, deck);
+    const velocity = sample(point);
+    const speed = Math.hypot(...velocity);
+    assert.ok(speed < last);
+    last = speed;
+    assert.deepEqual(sample(cap), jet);
+    const offset = ((deck * height + row) * width + col) * 4;
+    velocity.forEach((v, i) => assert.ok(Math.abs(v - (baked.wind[offset+i]-128)*wind.scale) <= .501*wind.scale));
+    const line = flowSpeedContour(sample);
+    assert.ok(line.length > 0 && line.length % 6 === 0);
+    assert.ok(line.every(Number.isFinite));
+  }
+});
+
+test('water giant exports four atmospheric winds and leaves the two seas out of the pack', () => {
+  const baked = decodePolarClouds(encodePolarClouds({...state, waterGiant:true}));
+  const {width, height, layers, flow_state} = baked.pack;
+  assert.equal(flow_state.waterGiant, true);
+  assert.deepEqual(layers.map(layer => layer.name),
+    ['Anvil tops', 'Towering cumulonimbus', 'Torrential rain', 'Sea squalls']);
+  assert.equal(baked.wind.length, 4 * width * height * 4);
+  assert.notDeepEqual(baked.wind.slice(0, width*height*4), baked.wind.slice(-width*height*4));
 });

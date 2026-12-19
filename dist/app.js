@@ -48,20 +48,35 @@ const climateTexture=document.createElement('canvas');climateTexture.width=1024;
 globe.onchange=()=>{if(lastTexture)globe.draw(lastTexture,!['surface','biome'].includes($('field').value),lastCloudLayer,surfacePalette);};
 const scientific=key=>!['surface','elevation','biome'].includes(key);
 const climateBusy=()=>['loading','running','paused'].includes(state);
-const gasTab=initMagicTab({beforeRun:()=>{if(state==='loading')reset();else if(state==='running')togglePause();}});
-const saturnTab=initSaturnTab();
-const stormsTab=initPolarStormsTab();
+const gasTab=initMagicTab({sendWind(frame, shells, level) {
+ stormsTab.useMagic(frame, shells, level);
+ $('storms-advanced').open=false;
+ showTab('storms');
+ $('storms-poles').focus();
+}, beforeRun:()=>{if(state==='loading')reset();else if(state==='running')togglePause();}}); // Provide `setActive` for climate workbench app.
+const saturnTab=initSaturnTab(); // Provide `setPreset` for climate workbench app.
+const stormsTab=initPolarStormsTab(); // Provide `setActive` for climate workbench app.
 function syncGasMode(){
- const mode=$('gas-mode').value,approximate=['saturn','jupiter'].includes(mode),on=activeTab==='gas';
+ const mode=$('gas-mode').value;
+ const approximate=['saturn','jupiter'].includes(mode);
+ const on=activeTab==='storms';
  document.body.classList.toggle('saturn-mode',on&&approximate);
  $('saturn-controls').hidden=$('saturn-output').hidden=!approximate;
- $('gas-magic-settings').hidden=$('gas-magic-output').hidden=approximate;
+ $('storms-settings').hidden=$('storms-output').hidden=approximate;
  if(approximate)saturnTab.setPreset(mode);
- gasTab.setActive(on&&!approximate);saturnTab.setActive(on&&approximate);
- if(on)$('model-resolution').textContent=approximate?(mode==='jupiter'?'Jupiter-like':'Saturn-like')+' · animated approximation':'MagIC · rotating gas shell';
+ syncAdvancedWeather();
+ saturnTab.setActive(on&&approximate);
+ stormsTab.setActive(on&&!approximate,mode);
+ if(on)$('model-resolution').textContent=approximate?(mode==='jupiter'?'Jupiter-like':'Saturn-like')+' · animated approximation'
+  :mode==='water'?'Water giant · thunderstorms':mode==='ice'?'Ice giant · methane cirrus':'Class I · Jupiter pressure layers';
 }
-$('gas-mode').onchange=()=>{if(['saturn','jupiter'].includes($('gas-mode').value))gasTab.pauseForClimate('Loading stopped when the gas giant appearance preset was selected.');syncGasMode();};
-
+function syncAdvancedWeather(){
+ const visible=activeTab==='storms'&&!$('storms-output').hidden&&$('storms-advanced').open;
+ if(!visible)gasTab.pauseForClimate('Gas shell playback paused while changing views.');
+ gasTab.setActive(visible);
+}
+$('storms-advanced').ontoggle=syncAdvancedWeather;
+$('gas-mode').onchange=syncGasMode;
 const busy=()=>climateBusy()||Boolean(terrainRequest);
 function lock(on){
  const blocked=on||Boolean(terrainRequest),s=support(),approx=s.mode==='surface-estimate',active=approx?surfaceControls:controls;
@@ -268,7 +283,7 @@ function render(){
  }
  $('empty').style.display=isField&&!latest?'flex':'none';
  if(isField&&!latest)return;
- if(['atmosphere','gas'].includes(activeTab))return;
+ if(['atmosphere','storms'].includes(activeTab))return;
  const a=latest?.fields,p=colors(s.palette),ctx=climateTexture.getContext('2d'),w=climateTexture.width,h=climateTexture.height,n=grid.cells;
  // Non-field layers always use the RFL Gaussian terrain; extreme estimates use
  // their explicitly separate equal-area latitude grid only for physical fields.
@@ -391,14 +406,13 @@ for(const panel of document.querySelectorAll('.playback')){
 function showTab(name){
  activeTab=name;
  for(const tab of document.querySelectorAll('.workspace-nav [role=tab]')){const on=tab.id==='tab-'+name;tab.setAttribute('aria-selected',String(on));tab.tabIndex=on?0:-1;$(tab.getAttribute('aria-controls')).hidden=!on;}
- $('field-toolbar').hidden=$('field-help').hidden=['atmosphere','gas','storms'].includes(name);
- $('rocky-settings').hidden=['gas','storms'].includes(name);$('gas-settings').hidden=name!=='gas';$('storms-settings').hidden=name!=='storms';
- syncGasMode();stormsTab.setActive(name==='storms');
- if(name==='storms')$('model-resolution').textContent='Polar storms · laboratory regime relation';
- else if(name!=='gas')updateResolutionNote();
- if(['gas','storms'].includes(name))$('extreme-warning').hidden=true;
+ $('field-toolbar').hidden=$('field-help').hidden=['atmosphere','storms'].includes(name);
+ $('rocky-settings').hidden=['storms'].includes(name);$('gas-settings').hidden=name!=='storms';
+ syncGasMode();
+ if(name!=='storms')updateResolutionNote();
+ if(['storms'].includes(name))$('extreme-warning').hidden=true;
  else $('extreme-warning').hidden=!surfaceProfiles[selection.planet];
- if(!['atmosphere','gas','storms'].includes(name))render();
+ if(!['atmosphere','storms'].includes(name))render();
 }
 const tabs=[...document.querySelectorAll('.workspace-nav [role=tab]')];
 for(const tab of tabs){

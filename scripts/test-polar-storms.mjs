@@ -21,14 +21,16 @@ test('restored tab has all controls and its original hexagon default',()=>{
 function harness(t){
  const nodes=new Map(),frames=new Map();let next=0,draws=0;
  const ctx=new Proxy({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),createRadialGradient:()=>({addColorStop(){}})}, {get:(obj,key)=>obj[key]??((...args)=>{for(const a of args)if(typeof a==='number')assert.ok(Number.isFinite(a),key+' finite');draws++;})});
- function node(id,value='') {return {id,value,hidden:false,attrs:{},style:{},textContent:'',listeners:{},setAttribute(k,v){this.attrs[k]=v;},getAttribute(k){return this.attrs[k];},addEventListener(k,fn){this.listeners[k]=fn;},getContext:()=>ctx,querySelector:()=>nodes.get('storms-marker'),getBoundingClientRect:()=>({left:0,top:0,width:560,height:420}),setPointerCapture(){}};}
+ function node(id,value='') {return {id,value,width:1024,height:1024,files:[],hidden:false,attrs:{},style:{},textContent:'',listeners:{},setAttribute(k,v){this.attrs[k]=v;},getAttribute(k){return this.attrs[k];},addEventListener(k,fn){this.listeners[k]=fn;},getContext:()=>ctx,querySelector:()=>nodes.get('storms-marker'),getBoundingClientRect:()=>({left:0,top:0,width:560,height:420}),setPointerCapture(){}};}
  for(const m of html.matchAll(/<[^>]*\bid="([^"]+)"[^>]*>/g))nodes.set(m[1],node(m[1],/\bvalue="([^"]+)"/.exec(m[0])?.[1]||''));
  nodes.set('storms-marker',node('storms-marker'));
  const $=id=>{assert.ok(nodes.has(id),id+' exists');return nodes.get(id);};
  const saved={};for(const k of ['document','window','requestAnimationFrame','cancelAnimationFrame','matchMedia'])saved[k]=globalThis[k];
  Object.assign(globalThis,{document:{getElementById:$,addEventListener(){},hidden:false},window:{addEventListener(){}},requestAnimationFrame:fn=>{frames.set(++next,fn);return next;},cancelAnimationFrame:id=>frames.delete(id),matchMedia:()=>({matches:false})});
  t.after(()=>{for(const [k,v] of Object.entries(saved))if(v===undefined)delete globalThis[k];else globalThis[k]=v;});
+ $('storms-source').value='tank';
  const api=initPolarStormsTab();
+ $('storms-contours').onclick();
  return {$,api,frames,get draws(){return draws;},step(now){const pending=[...frames.values()];frames.clear();for(const f of pending)f(now);}};
 }
 
@@ -48,16 +50,19 @@ test('controls, both renderers and animation lifecycle work after restoration',t
  $('storms-pause').onclick();assert.ok(h.frames.size);h.api.setActive(false);assert.equal(h.frames.size,0);
 });
 
-test('main navigation activates storms and preserves all existing tabs',()=>{
+test('Polar storms replaces Gas giants in the main navigation',()=>{
  const nodes=new Map();const $=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,textContent:'',style:{},setAttribute(){}});return nodes.get(id);};
  const tabs=[...html.matchAll(/<button id="tab-([^"]+)"[^>]*aria-controls="([^"]+)"/g)].map(m=>({id:'tab-'+m[1],setAttribute(){},getAttribute:()=>m[2]}));
  let storms=false;
- const context={$ ,activeTab:'climate',updateSurfaceFlow(){},syncGasMode(){},stormsTab:{setActive:v=>storms=v},airlessTab:{setActive(){}},updateResolutionNote(){},render(){},surfaceProfiles:{},selection:{planet:'temperate'},orbitalFrame:{contentWindow:{}},document:{querySelector:()=>$('workspace'),querySelectorAll:()=>tabs}};
- const source=app.slice(app.indexOf('function showTab(name){'),app.indexOf('\nconst tabs=[',app.indexOf('function showTab(name){')));
+ const context={$ ,activeTab:'climate',updateSurfaceFlow(){},syncAdvancedWeather(){},gasTab:{setActive(){}},saturnTab:{setActive(){}},stormsTab:{setActive:v=>storms=v},airlessTab:{setActive(){}},updateResolutionNote(){},render(){},surfaceProfiles:{},selection:{planet:'temperate'},orbitalFrame:{contentWindow:{}},document:{querySelector:()=>$('workspace'),querySelectorAll:()=>tabs}};
+ context.document.body={classList:{toggle(){}}};$('gas-mode').value='ice';
+ const source=app.slice(app.indexOf('function syncGasMode(){'),app.indexOf('function syncAdvancedWeather(){'))+app.slice(app.indexOf('function showTab(name){'),app.indexOf('\nconst tabs=[',app.indexOf('function showTab(name){')));
  runInNewContext(source+'\nshowTab("storms");',context);
- assert.equal(storms,true);assert.equal($('panel-storms').hidden,false);assert.equal($('storms-settings').hidden,false);assert.equal($('rocky-settings').hidden,true);assert.match($('model-resolution').textContent,/laboratory/);
- runInNewContext('showTab("climate");',context);assert.equal(storms,false);assert.equal($('storms-settings').hidden,true);assert.equal($('rocky-settings').hidden,false);
- for(const id of ['tab-climate','tab-planet','tab-atmosphere','tab-orbital','tab-gas'])assert.ok(tabs.some(t=>t.id===id));
+ assert.equal(storms,true);assert.equal($('panel-storms').hidden,false);assert.equal($('storms-settings').hidden,false);assert.equal($('rocky-settings').hidden,true);assert.match($('model-resolution').textContent,/Ice giant/);
+ runInNewContext('showTab("climate");',context);assert.equal(storms,false);assert.equal($('gas-settings').hidden,true);assert.equal($('rocky-settings').hidden,false);
+ assert.ok(!tabs.some(t=>t.id==='tab-gas'));
+ assert.ok(html.includes('<details id="storms-advanced"><summary>Advanced Weather: magIC</summary>'));
+ for(const id of ['tab-climate','tab-planet','tab-atmosphere'])assert.ok(tabs.some(t=>t.id===id));
 });
 
 test('cloud pack button bakes a visible four-deck snapshot and settings invalidate it',async t=>{
@@ -67,5 +72,63 @@ test('cloud pack button bakes a visible four-deck snapshot and settings invalida
  assert.match($('storms-cloud-status').textContent,/four 128 × 64 cloud decks/);
  $('storms-cloud-layer').value='3';$('storms-cloud-layer').onchange();assert.match($('storms-cloud-preview').attrs['aria-label'],/Deep clouds/);
  $('storms-ro').value='-1.2';$('storms-ro').oninput();assert.equal($('storms-cloud-download').disabled,true);assert.equal($('storms-cloud-preview').hidden,true);
+ h.api.setActive(false);
+});
+
+test('ice giant depth and contour controls work independently of animation and Jupiter pressure',t=>{
+ const h=harness(t),{$}=h;
+ $('storms-lines').setAttribute('aria-pressed','true');
+ h.api.setActive(true,'ice');
+ h.step(100);
+ assert.equal($('storms-layer-name').textContent,'Methane cirrus');
+ assert.equal(Number($('storms-layer').max),6);
+ assert.equal($('storms-up').disabled,true);
+ $('storms-down').onclick();h.step(160);
+ assert.equal($('storms-layer-name').textContent,'Concentrated haze');
+ assert.equal($('storms-auto').getAttribute('aria-pressed'),'false');
+ $('storms-lines').onclick();
+ assert.equal($('storms-lines').getAttribute('aria-pressed'),'false');
+ $('storms-down').onclick();h.step(180);
+ assert.equal($('storms-layer-name').textContent,'Methane snow');
+ $('storms-down').onclick();h.step(195);
+ assert.equal($('storms-layer-name').textContent,'Hydrogen sulfide clouds');
+ assert.match($('storms-layer-physical').textContent,/thickest/);
+ $('storms-down').onclick();h.step(210);
+ assert.equal($('storms-layer-name').textContent,'Deep storm deck');
+ assert.equal($('storms-down').disabled,false);
+ $('storms-down').onclick();h.step(230);
+ assert.equal($('storms-layer-name').textContent,'Metallized water ice');
+ assert.equal($('storms-lines').disabled,true);
+ assert.ok(!$('storms-lightning').disabled);
+ assert.equal($('storms-impact').hidden,true);
+ assert.equal($('storms-down').disabled,true);
+ h.api.setActive(true,'storms');h.step(260);
+ assert.equal(Number($('storms-layer').max),8);
+ assert.equal($('storms-layer-name').textContent,'Ammonia ice');
+ assert.equal($('storms-lines').disabled,false);
+ assert.ok(!$('storms-lightning').disabled);
+ assert.match($('storms-layer-physical').textContent,/0.75 bar/);
+ h.api.setActive(false);
+});
+
+test('water giant descends through both seas before reaching the glass', t=>{
+ const h=harness(t),{$}=h;
+ h.api.setActive(true,'water');
+ h.step(100);
+ assert.equal($('storms-profile').textContent,'WATER GIANT');
+ assert.equal(Number($('storms-layer').max),7);
+ const stops=['Anvil tops','Towering cumulonimbus','Torrential rain','Sea squalls',
+  'Liquid methane','Liquid ammonia','Metallized water ice'];
+ for (const [i,stop] of stops.entries()){
+  $('storms-layer').value=String(i+1);
+  $('storms-layer').oninput();
+  h.step(150+i*30);
+  assert.equal($('storms-layer-name').textContent,stop);
+  assert.equal($('storms-lines').disabled,i>=4);
+  assert.equal($('storms-down').disabled,i===6);
+ }
+ h.api.setActive(true,'ice');h.step(390);
+ assert.equal($('storms-layer-name').textContent,'Methane cirrus');
+ assert.equal($('storms-lines').disabled,false);
  h.api.setActive(false);
 });
