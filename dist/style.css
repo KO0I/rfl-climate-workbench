@@ -150,3 +150,45 @@ main>.workspace-nav{grid-column:1/-1;margin:0;padding:12px 26px;background:var(-
 #storms-output .control-note{line-height:1.55}
 @media(max-width:1180px){.storms-solver{grid-template-columns:1fr}}
 @media(max-width:960px){.storms-explorer{grid-template-columns:1fr;gap:8px}.storms-instruments{padding-top:0}}
+
+/* Keep changing controls and legends out of the space above the viewfinders. */
+html { scrollbar-gutter: stable }
+main { align-content: start }
+.workspace { display: flex; flex-direction: column; container-type: inline-size }
+#field-help, #biome-key { order: 1 }
+#field-toolbar > div { min-block-size: 3.6em }
+#panel-storms .gas-heading .mode { min-inline-size: 10em; text-align: center }
+#saturn-output:not([hidden]), #gas-magic-output:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+#panel-storms #saturn-output .saturn-layout { order: -1; margin-top: 6px }
+#saturn-output .gas-heading { order: -2 }
+#gas-layer-note { order: 1 }
+@media (max-width: 960px) {
+  .storms-globe { grid-row: 1 }
+}
+@media (max-width: 680px) {
+  #rocky-settings { order: 1 }
+  #gas-settings:not([hidden]) { display: contents }
+  #gas-settings > :is(.eyebrow, h1, label) { margin-inline: 20px }
+  #gas-settings > .eyebrow { margin-top: 24px }
+  #gas-settings > div { order: 1; padding: 24px 20px; background: var(--theme-panel) }
+}
+#model-resolution { inline-size: 26em; text-align: end }
+@media (max-width: 680px) {
+  #model-resolution { flex: none; min-block-size: 3lh }
+}
+@media (max-width: 380px) {
+  #model-resolution { inline-size: 100%; min-block-size: 2lh; text-align: start }
+}
+@container (max-width: 540px) {
+  #field-toolbar > div { min-block-size: 5.6em }
+  #saturn-output > .gas-heading, .storms-globe-section > .gas-heading {
+    flex-direction: column;
+    align-items: start;
+  }
+}
+@container (max-width: 360px) {
+  :is(#gas-object-name, #storms-profile) { display: block; min-block-size: 2lh }
+}
