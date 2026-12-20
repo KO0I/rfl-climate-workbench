@@ -60,7 +60,7 @@
   const time=f(),parameters={};
   for(const k of ['ra','pr','raxi','sc','ek','stef','prmag','radratio','sigma_ratio'])parameters[k]=f();
   const levels=i(),rows=i(),width=i(),minc=i(),innerLevels=i(),flags=Array.from({length:6},i);
-  if(!Object.hasOwn(grids,width)||rows!==width/2||levels!==grids[width]||minc!==1||flags[0]!==1||flags.slice(1).some(Boolean))throw new Error('Unsupported MagIC grid or fields.');
+  if(!Object.hasOwn(grids,width)||rows!==width/2||(levels!==grids[width]&&!(width===128&&levels===33))||minc!==1||flags[0]!==1||flags.slice(1).some(Boolean))throw new Error('Unsupported MagIC grid or fields.');
   const expected=152+4*(rows+levels)+levels*width*rows*4*4;
   if(a.length!==expected)throw new Error(`Incomplete MagIC graph (${a.length} bytes; expected ${expected}).`);
   const theta=Float32Array.from({length:rows},f),radii=Float32Array.from({length:levels},f);

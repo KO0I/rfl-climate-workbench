@@ -62,9 +62,49 @@ export function preparePolarFlow(state /* Provide `storms` for `info`. */){
 }
 
 // MagIC stores longitude-major components on nonuniform colatitude rings.
+// Reuse identical seam wrapping, pole taper and latitude interpolation for all components.
+function magicRingSampler(width, theta, x, y, z, r, scale) {
+  const rows = theta.length; // Samples per meridian.
+  const angle = Math.atan2(r, y);
+  let low = 0;
+  let high = rows - 1;
+  while (high - low > 1) {
+    const mid = (low + high) >> 1;
+    if (theta[mid] < angle) low = mid;
+    else high = mid;
+  }
+  const t = clamp((angle - theta[low]) / (theta[high] - theta[low]), 0, 1);
+  const col = (Math.atan2(z, x) / (2 * Math.PI) + 1) * width;
+  const left = Math.floor(col);
+  const f = col - left;
+  const a = (left % width) * rows + low;
+  const b = ((left + 1) % width) * rows + low;
+  // Fade to a common zero at the unsampled poles.
+  const gain = scale * Math.min(1, angle / theta[0], (Math.PI - angle) / (Math.PI - theta[rows - 1]));
+  return field => gain * (
+    (1 - f) * ((1 - t) * field[a] + t * field[a + 1]) +
+    f * ((1 - t) * field[b] + t * field[b + 1])
+  );
+}
+
+/** Freeze inward radial flow as a clearing strength relative to this shell's RMS speed. */
+export function prepareMagicDowndraft({width, theta}, {radial}) {
+  const speed = radial.slice(); // Keep the selection fixed as the solver advances.
+  const rms = Math.sqrt(speed.reduce((sum, v) => sum + v * v, 0) / speed.length);
+  if (!Number.isFinite(rms)) throw Error('Invalid MagIC radial velocity');
+  if (rms < 1e-12) return () => 0; // An impermeable boundary has no radial flow.
+  return ({x, y, z}) => {
+    const r = Math.hypot(x, z); // Horizontal distance from the rotation axis.
+    if (r < 1e-10) return 0;
+    const inward = magicRingSampler(width, theta, x, y, z, r, -1 / rms)(speed);
+    // Only strong subsidence clears a column. Saturate near twice the RMS.
+    const t = clamp((inward - .65) / 1.45, 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+}
+
 // Normalize once for visual playback and retain only the selected shell.
 export function prepareMagicWind({width, theta}, {east, south}) {
-  const rows = theta.length;
   let peak = 0;
   for (let i = 0; i < east.length; i++) {
     peak = Math.max(peak, Math.hypot(east[i], south[i]));
@@ -78,26 +118,7 @@ export function prepareMagicWind({width, theta}, {east, south}) {
   return ({x, y, z}) => {
     const r = Math.hypot(x, z);
     if (r < 1e-10) return [0, 0, 0];
-    const angle = Math.atan2(r, y);
-    let low = 0;
-    let high = rows - 1;
-    while (high - low > 1) {
-      const mid = (low + high) >> 1;
-      if (theta[mid] < angle) low = mid;
-      else high = mid;
-    }
-    const t = clamp((angle - theta[low]) / (theta[high] - theta[low]), 0, 1);
-    const col = (Math.atan2(z, x) / (2 * Math.PI) + 1) * width;
-    const left = Math.floor(col);
-    const f = col - left;
-    const a = (left % width) * rows + low;
-    const b = ((left + 1) % width) * rows + low;
-    // Fade to a common zero at the unsampled poles.
-    const gain = scale * Math.min(1, angle / theta[0], (Math.PI - angle) / (Math.PI - theta[rows - 1]));
-    const read = field => gain * (
-      (1 - f) * ((1 - t) * field[a] + t * field[a + 1]) +
-      f * ((1 - t) * field[b] + t * field[b + 1])
-    );
+    const read = magicRingSampler(width, theta, x, y, z, r, scale);
     const e = read(u);
     const s = read(v);
     return [(s * y * x - e * z) / r, -s * r, (s * y * z + e * x) / r];
@@ -154,7 +175,7 @@ export function magicSpeedContour({width, theta}, {east, south}) {
 }
 
 // Sample the tangent field on the same longitude-major grid as MagIC.
-export function flowSpeedContour(flow, width = 96, rows = 65) {
+export function flowSpeedContour(flow, width = 96, rows = 65, threshold) {
   const theta = Float64Array.from({length:rows}, (_, i) => Math.PI * i / (rows - 1));
   const speed = new Float32Array(width * rows);
   for (let x = 0; x < width; x++) {
@@ -166,14 +187,14 @@ export function flowSpeedContour(flow, width = 96, rows = 65) {
       }));
     }
   }
-  return speedContour(width, theta, speed);
+  return speedContour(width, theta, speed, threshold);
 }
 
-function speedContour(width, theta, speed) {
+function speedContour(width, theta, speed, fixedThreshold) {
   const rows = theta.length;
   let peak = 0;
   for (const value of speed) peak = Math.max(peak, value);
-  const threshold = peak / 2;
+  const threshold = fixedThreshold ?? peak / 2; // Keep a common contour when comparing multiple depths.
   const segments = [];
   function edge(i, j) {
     const t = (threshold - speed[i]) / (speed[j] - speed[i]);

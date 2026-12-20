@@ -164,7 +164,7 @@ export function cloudPhotoDetail(rgba, {north, south} = {}) {
 
 export function encodePolarClouds(
   state /* State used to derive `flow`. */,
-  {width = 128, seed = 1610, coverage = 0.58, magicWind, magicWinds, detail} = {} /* Caller settings used together in `encodePolarClouds`. */
+  {width = 128, seed = 1610, coverage = 0.58, magicWind, magicWinds, magicDowndrafts, detail} = {} /* Caller settings used together in `encodePolarClouds`. */
 ) {
   validateFlowState(state);
   if (
@@ -182,6 +182,8 @@ export function encodePolarClouds(
   const winds = state.magic ? (magicWinds ?? [magicWind])
     : state.iceGiant || state.waterGiant ? Array(4).fill(undefined) : [undefined];
   if (![1, 4].includes(winds.length)) throw Error('Provide one wind or four deck winds');
+  const downdrafts = state.magic && magicDowndrafts; // One inward velocity sampler per wind plane.
+  if (downdrafts && downdrafts.length !== winds.length) throw Error('Expected one downdraft map per wind');
   const flows = winds.map((wind, deck) => prepareCloudFlow(state, wind, deck));
   const count = width * height; // Scale factor in `clouds`.
   const clouds = new Uint8Array(count * 4); // Store clouds contiguously for `encodePolarClouds`.
@@ -214,6 +216,10 @@ export function encodePolarClouds(
       const index = y * width + x; // Select the entry in `velocities` for `encodePolarClouds`.
       for (let deck = 0; deck < flows.length; deck++) {
         const v = flows[deck](object(n));
+        if (downdrafts) {
+          const mask = downdrafts[deck](object(n)); // Optical clearing strength, independent of horizontal shear.
+          wind[(deck * count + index) * 4 + 3] = Math.round(255 * mask);
+        }
         velocities.set(v, (deck * count + index) * 3);
         maxWind = Math.max(maxWind, Math.abs(v[0]), Math.abs(v[1]), Math.abs(v[2]));
       }
@@ -270,7 +276,7 @@ export function encodePolarClouds(
     for (let k = 0; /* Select the current entry in `wind`. */ k < 3; k++) {
       wind[i * 4 + k] = clamp(Math.round(velocities[i * 3 + k] / scale) + 128, 1, 255);
     }
-    wind[i * 4 + 3] = 255;
+    if (!downdrafts) wind[i * 4 + 3] = 255;
   }
   return {
     format: 'rfl-polar-clouds',
@@ -300,7 +306,8 @@ export function encodePolarClouds(
     },
     wind: {
       encoding: 'base64-rgba8',
-      channels: 'RGB = body-local tangent XYZ; A unused',
+      channels: downdrafts ? 'RGB = body-local tangent XYZ; A = downdraft' : 'RGB = body-local tangent XYZ; A unused',
+      ...(downdrafts ? {downdraft: 'inward-rms-v1'} : {}),
       bias: 128,
       scale,
       units: 'unit-sphere displacement per animation second',
@@ -411,6 +418,15 @@ function sample(texture, width, height, n, channels = 4) {
   }
   return result;
 }
+/** Read one tangent wind from a decoded atlas at a body-local unit direction. */
+export function samplePolarWind({pack, wind}, n, layer) {
+  const start = pack.wind.inner ? layer * pack.width * pack.height * 4 : 0;
+  const gain = pack.wind.scale * pack.layers[layer].wind_multiplier;
+  const v = sample(wind.subarray(start), pack.width, pack.height, n).slice(0, 3).map(c => (c - 128) * gain);
+  const radial = n.reduce((sum, x, i) => sum + x * v[i], 0);
+  return v.map((component, i) => component - n[i] * radial);
+}
+
 export function samplePolarCoverage(
   decoded /* Supply the components unpacked as `p, density, wind`. */,
   normal /* Contribute to the magnitude measured by `samplePolarCoverage`. */,
@@ -428,20 +444,9 @@ export function samplePolarCoverage(
   ) {
     throw Error('Invalid cloud sample');
   }
-  const {pack: p, density, wind} = decoded; // Take the related values from `decoded` for `samplePolarCoverage`.
+  const {pack: p, density} = decoded;
   const n = normalize(normal); // Keep the direction of `normal` at unit length.
-  const start = p.wind.inner ? layer * p.width * p.height * 4 : 0;
-  const v = sample(wind.subarray(start), p.width, p.height, n)
-    .slice(0, 3)
-    .map(c /* Transform one component of `sample.slice` for `samplePolarCoverage`. */ => (c - 128) * p.wind.scale * p.layers[layer].wind_multiplier); // Supply indexed components to `samplePolarCoverage`.
-  const dot = n.reduce((
-    s /* Sum of the component products so far. */,
-    x /* Next contribution from `n`. */,
-    k /* Match the corresponding entry in `v`. */
-  ) => s + x * v[k], 0); // Scale `n` in `v`.
-  for (let k = 0; /* Index into `v` during this pass. */ k < 3; k++) {
-    v[k] -= n[k] * dot;
-  }
+  const v = samplePolarWind(decoded, n, layer);
   const t = ((animationSeconds % 16) + 16) % 16; // Additive term for `a`.
   const a = ((t + 8) % 16) - 8; // Angle in radians for `samplePolarCoverage`.
   const b = t - 8; // Supply the operand for `read` in `samplePolarCoverage`.
@@ -461,17 +466,43 @@ export const polarCloudGLSL = `
 uniform highp sampler2D uPolarDensity,uPolarWind;
 uniform vec2 uPolarSize;
 uniform float uPolarWindScale,uPolarStacked;
+uniform float uPolarDowndrafts; // Only tagged MagIC packs carry inward flow in wind alpha.
 uniform vec4 uPolarLayerFlow,uPolarRadii,uPolarThickness;
 vec2 polarUV(vec3 n){n=normalize(n);float lon=dot(n.xz,n.xz)<1.e-16?0.:atan(n.z,n.x);return vec2(lon/6.28318530718+.5,(.5-atan(n.y,length(n.xz))/3.14159265359)*(uPolarSize.y-1.)/uPolarSize.y+.5/uPolarSize.y);}
 // Explicit interpolation keeps signed wind precision before backtracing.
 // RGBA8 hardware filtering may round a half-byte into a large angular error.
-vec3 polarWindAt(vec3 n,int layer){
+vec4 polarFlowAt(vec3 n,int layer){
  vec2 p=polarUV(n)*uPolarSize-.5,f=fract(p);ivec2 q=ivec2(floor(p)),size=ivec2(uPolarSize);
  int x0=(q.x%size.x+size.x)%size.x,x1=(x0+1)%size.x,y0=clamp(q.y,0,size.y-1),y1=clamp(q.y+1,0,size.y-1);
  if(uPolarStacked>.5){y0+=layer*size.y;y1+=layer*size.y;}
- vec3 a=mix(texelFetch(uPolarWind,ivec2(x0,y0),0).rgb,texelFetch(uPolarWind,ivec2(x1,y0),0).rgb,f.x);
- vec3 b=mix(texelFetch(uPolarWind,ivec2(x0,y1),0).rgb,texelFetch(uPolarWind,ivec2(x1,y1),0).rgb,f.x);
- return mix(a,b,f.y);
+ vec4 a=mix(texelFetch(uPolarWind,ivec2(x0,y0),0),texelFetch(uPolarWind,ivec2(x1,y0),0),f.x);
+ vec4 b=mix(texelFetch(uPolarWind,ivec2(x0,y1),0),texelFetch(uPolarWind,ivec2(x1,y1),0),f.x);
+ vec4 flow=mix(a,b,f.y);
+ // Stretch the clearing downwind along the belt, without filtering the velocity.
+ if(uPolarDowndrafts>.5&&layer<2&&abs(n.y-.106)<.09){
+  vec2 uv=vec2(p.x+.5,mix(float(y0),float(y1),f.y)+.5)/vec2(textureSize(uPolarWind,0));
+  float trail=textureLod(uPolarWind,uv-vec2(.008,0.),0.).a;
+  flow.a=max(flow.a,.56*trail*(1.-smoothstep(.016,.075,abs(n.y-.106))));
+ }
+ flow.a*=uPolarDowndrafts;
+ return flow;
+}
+vec3 polarWindAt(vec3 n,int layer){return polarFlowAt(n,layer).rgb;}
+// The PJ57 clearings stretch along the northern belt edge near 6 N.
+// Weaker subsidence can show through here, but still needs inward flow.
+float polarOpening(float down,vec2 field,float north){
+ float belt=1.-smoothstep(.006,.046,abs(north-.106+.032*field.y));
+ float inward=mix(smoothstep(.29,.92,down),smoothstep(.025,.21,down),belt);
+ // Advected contrast and coverage veil the coarse wind grid with fine wisps.
+ float veil=smoothstep(-.42,.17,field.y+.16*(field.x-.5));
+ return inward*(1.-veil);
+}
+vec3 polarBlue(vec3 cloud,float opening,float column,float day){
+ // Relative brightness and channel ratios of blue-gray PJ57 windows.
+ // Preserve the local lighting and relief, including the night side.
+ float light=mix(dot(cloud,vec3(.28,.58,.14)),.65*day,.55);
+ vec3 sky=light*mix(1.,.82,opening)*vec3(.925,1.027,1.039);
+ return mix(cloud,sky,smoothstep(.03,.86,opening)*column);
 }
 float polarChannel(vec4 c,int layer){return layer==0?c.r:layer==1?c.g:layer==2?c.b:c.a;}
 uniform highp sampler2D uGasPhoto;
@@ -632,6 +663,7 @@ export function uploadPolarCloudTextures(
       gl.uniform1i(loc('uPolarDensity'), densityUnit);
       gl.uniform1i(loc('uPolarWind'), windUnit);
       gl.uniform2f(loc('uPolarSize'), decoded.pack.width, decoded.pack.height);
+      gl.uniform1f(loc('uPolarDowndrafts'), +(decoded.pack.wind.downdraft === 'inward-rms-v1'));
       gl.uniform1f(loc('uPolarStacked'), decoded.pack.wind.inner ? 1 : 0);
       gl.uniform1f(loc('uPolarWindScale'), decoded.pack.wind.scale);
       for (const [name, key] /* Related values from one iteration of `bind`. */ of [

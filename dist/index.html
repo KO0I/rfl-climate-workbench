@@ -47,7 +47,7 @@
 <details class="random-rules"><summary>Random rules &amp; model limits</summary><p id="random-weights"></p><p>These are exploration weights, not measured planet frequencies. A class can repeat with different conditions.</p><p><strong>Rocky climates:</strong> nitrogen-rich air and the planet tool’s terrain. Random sunlight is 1050–1500 W/m²; CO₂ is 100–900 ppm, conditional on sunlight; rotation is 0.8–3 Earth days. Stronger sunlight lowers the CO₂ ceiling. Manual ExoPlaSim bounds remain 800–1800 W/m², 10–2000 ppm and 0.5–10 days.</p><p><strong>Extreme surfaces:</strong> atmosphere, sunlight, pressure and albedo are linked. Cold gas is screened for condensation; steam stays above 650 K; molten worlds need a dayside maximum above 1700 K. These are approximate screens, not validated phase boundaries.</p><p>All random choices have a field model. Some manually chosen gas combinations remain appearance-only. For extreme estimates, the day length is a thermal smoothing parameter, not a solved orbit. Run length applies only to ExoPlaSim; extreme estimates have no elapsed simulation time.</p></details></section>
 <div class="experiment-heading"><span id="engine-label" class="eyebrow">EXOPLASIM</span><h2 id="experiment-title">Climate experiment</h2></div><p id="model-scope" class="scope" aria-live="polite"></p><form id="config"><label>Stellar flux <span>W/m²</span><input id="flux" type="number" min="800" max="1800" step="1" value="1367" required></label><label>Carbon dioxide <span>ppm</span><input id="co2" type="number" min="10" max="2000" step="1" value="360" required></label><label><span id="rotation-label" class="input-label">Rotation period</span> <span>Earth days</span><input id="rotation" type="number" min="0.5" max="10" step="0.1" value="1" required></label><label>Run length <span>Earth days</span><select id="days"><option value="1">1 day · quick check</option><option value="10" selected>10 days</option><option value="30">30 days</option><option value="360">360 days</option></select></label><label hidden>Atmospheric pressure <span>bar</span><input id="pressure" type="number" min="0" max="150" step="any" value="0"></label><label hidden>Bond albedo <span>reflected fraction</span><input id="albedo" type="number" min="0.05" max="0.85" step="0.01" value="0.3"></label><div class="run-action"><button class="primary" id="run" type="submit" aria-describedby="run-help">Run simulation</button><p id="run-help" class="control-note">Uses the climate options above.</p></div></form><div class="actions"><button id="pause" disabled>Pause</button><button id="reset" disabled>Reset</button></div><p id="status" role="status">Ready to start</p><progress id="progress" value="0" max="1" aria-label="Simulation progress"></progress><details><summary>Model & limitations</summary><p>Experimental browser port of ExoPlaSim’s Fortran model. RFL terrestrial geography, seasonal sunlight, one CPU worker. Climate always uses the original 64 × 32 grid. High display resolution adds visual detail; elevation is smoothed by the spectral model. The oversized cloud shell is an artistic projection, not a modeled cloud altitude. The model starts from an unequilibrated atmosphere; short runs show weather spin-up, not a settled climate.</p><p>Keep the tab open while running. Large runs take time, especially on a phone. This spherical model does not simulate a Banks Orbital.</p><a href="https://exoplasim.readthedocs.io/en/latest/" target="_blank" rel="noreferrer">ExoPlaSim documentation</a><br><a href="source.zip">Download source & build notes</a><br><a href="validation.html">Port verification</a><br><a href="LICENSE-ExoPlaSim.txt">Model license · GPL-2.0</a></details></aside><aside id="gas-settings" hidden>
 <span class="eyebrow">GAS GIANTS</span><h1>Polar storms</h1>
-<label for="gas-mode">Model preset<select id="gas-mode"><option value="ice">Ice giant · methane cirrus</option><option value="water">Water giant · thunderstorms</option><option value="storms">Class I · Jupiter pressure layers</option><option value="saturn">Saturn-like · hexagon &amp; decagon (approx.)</option><option value="jupiter">Jupiter-like / Class I · cloud layers &amp; glowing core (approx.)</option></select></label>
+<label for="gas-mode">Model preset<select id="gas-mode"><option value="ice">Ice giant · methane cirrus</option><option value="water">Water giant · thunderstorms</option><option value="storms">Class I · Jupiter pressure layers</option><option value="rapid-jove">Rapid Jove · incandescent silicates</option><option value="saturn">Saturn-like · hexagon &amp; decagon (approx.)</option><option value="jupiter">Jupiter-like / Class I · cloud layers &amp; glowing core (approx.)</option></select></label>
 <div id="saturn-controls" hidden>
 <div class="saturn-material-heading"><span id="saturn-material-kind" class="eyebrow">CLOUD APPEARANCE</span><h2 id="saturn-control-layer">Stratospheric haze</h2></div>
 <div id="saturn-layer-controls"></div>
@@ -66,7 +66,14 @@
 </div>
 <a href="saturn-neutral-drone.xpm" download>Neutral drone XPM sphere</a><p id="saturn-xpm-status" class="control-note">Glass optics and mirror-core proportions reused from XPM Workbench.</p>
 </details>
-</div><div id="storms-settings">
+</div>
+<div id="rapid-info" hidden>
+<h2>Rapid Jove</h2>
+<p>Six spins per orbit carry the clouds past the star five times. The upper bank heats up just past sunset. Deeper down, the glow comes mainly from within.</p>
+<p>MagIC ran for 40 orbits with four times the baseline buoyancy. The four wind maps come from the last frame of its 33 spherical layers. In flight, the polar radius shrinks to 82% of the equatorial radius.</p>
+<p>Use <strong>Deeper</strong> to follow the circulation below the mineral hail. Switch to <strong>Streamlines</strong> to compare the polar winds at each depth.</p>
+</div>
+<div id="storms-settings">
 <div class="storms-wind-options">
 <label>Wind source<select id="storms-source"><option value="tank">Tank model</option><option value="magic" disabled>MagIC shell</option></select></label>
 <label>Tank pattern over MagIC<select id="storms-poles" disabled><option value="both">Both poles</option><option value="north">North only</option><option value="south">South only</option><option value="none">Neither · full MagIC</option></select></label>
@@ -136,7 +143,7 @@
 </div>
 <figure class="storms-globe"><canvas id="storms-globe" width="1024" height="1024" tabindex="0" role="img" aria-label="Sphere with animated streamlines: selected spherical wind field. Drag or use arrow keys to rotate."></canvas>
 <div class="actions storms-globe-views"><button id="storms-globe-north" type="button">North pole</button><button id="storms-globe-equator" type="button">Equator</button><button id="storms-globe-south" type="button">South pole</button></div>
-<p class="control-note">Shell spacing is exaggerated. Lines trace half the peak wind speed on each layer and the rim of the polar jet.</p>
+<p id="storms-line-key" class="control-note">Shell spacing is exaggerated. Lines trace half the peak wind speed on each layer and the rim of the polar jet.</p>
 </figure>
 </div>
 <div id="storms-shells" hidden>
@@ -147,6 +154,7 @@
 
 </div>
 
+<div id="storms-lab">
 <details id="storms-advanced"><summary>Advanced Weather: magIC</summary>
 <div class="storms-solver"><div id="gas-magic-settings">
 <form id="gas-config">
@@ -189,8 +197,10 @@
 </figure>
 </div>
 <div class="readouts"><div><span>Rossby number</span><strong id="storms-ro-readout">—</strong></div><div><span>Ekman number</span><strong id="storms-e-readout">—</strong></div><div><span>Wavenumber</span><strong id="storms-m-readout">—</strong></div></div>
+</div>
 <section class="storms-cloud-export" aria-labelledby="storms-cloud-title">
 <h3 id="storms-cloud-title">Cloud layers for RFL</h3>
+<div id="storms-custom-clouds">
 <label for="storms-photo">Cloud detail from a cylindrical map (optional)</label>
 <input id="storms-photo" type="file" accept="image/jpeg,image/png">
 <div class="storms-cloud-options">
@@ -201,6 +211,7 @@
 <p class="control-note">Choose a north-up 2:1 global map without grid lines, such as JunoCam PJ57 RGB. Optional pole maps should be square, centered on the pole and extend to 45° at the edges. A narrow title strip above the square is cropped automatically. Local contrast adds 2048 × 1024 detail inside the moving cloud regions. The file stays on this device.</p>
 <p>Turn this spherical wind pattern into four cloud decks. Coverage and wind maps preserve the polar vortices, bands and any passing storms present when you build the pack.</p>
 <div class="storms-cloud-options"><label for="storms-cloud-resolution">Texture resolution<select id="storms-cloud-resolution"><option value="128">128 × 64 · compact</option><option value="256">256 × 128 · detailed</option></select></label><label for="storms-cloud-seed">Cloud seed<input id="storms-cloud-seed" type="number" min="0" max="4294967295" step="1" value="1610"></label><label for="storms-cloud-coverage">Cloud amount<input id="storms-cloud-coverage" type="range" min="0.1" max="0.95" step="0.01" value="0.58"></label></div>
+</div>
 <div class="actions"><button id="storms-cloud-build" type="button">Build cloud pack</button><button id="storms-cloud-download" type="button" disabled>Download RFL cloud pack</button></div>
 <p id="storms-cloud-status" class="control-note" role="status">Build a cloud pack from the current storm settings.</p>
 <label for="storms-cloud-layer">Preview deck<select id="storms-cloud-layer"><option value="0">Upper haze</option><option value="1">Upper clouds</option><option value="2">Middle clouds</option><option value="3">Deep clouds</option></select></label>

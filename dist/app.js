@@ -62,16 +62,21 @@ function syncGasMode(){
  const on=activeTab==='storms';
  document.body.classList.toggle('saturn-mode',on&&approximate);
  $('saturn-controls').hidden=$('saturn-output').hidden=!approximate;
- $('storms-settings').hidden=$('storms-output').hidden=approximate;
+ const rapid=mode==='rapid-jove'; // The shipped run has a fixed field and no laboratory overlay.
+ $('storms-output').hidden=approximate;
+ $('storms-settings').hidden=approximate||rapid;
+ $('rapid-info').hidden=!rapid;
+ $('storms-lab').hidden=$('storms-custom-clouds').hidden=$('storms-cloud-build').hidden=rapid;
  if(approximate)saturnTab.setPreset(mode);
  syncAdvancedWeather();
  saturnTab.setActive(on&&approximate);
  stormsTab.setActive(on&&!approximate,mode);
  if(on)$('model-resolution').textContent=approximate?(mode==='jupiter'?'Jupiter-like':'Saturn-like')+' · animated approximation'
+  :rapid?'Rapid Jove · MagIC 6× spin · 4× buoyancy'
   :mode==='water'?'Water giant · thunderstorms':mode==='ice'?'Ice giant · methane cirrus':'Class I · Jupiter pressure layers';
 }
 function syncAdvancedWeather(){
- const visible=activeTab==='storms'&&!$('storms-output').hidden&&$('storms-advanced').open;
+ const visible=activeTab==='storms'&&!$('storms-output').hidden&&!$('storms-lab').hidden&&$('storms-advanced').open;
  if(!visible)gasTab.pauseForClimate('Gas shell playback paused while changing views.');
  gasTab.setActive(visible);
 }

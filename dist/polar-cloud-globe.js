@@ -41,7 +41,7 @@ out vec4 pixel;
 uniform int deck; // One of the four optical pack channels.
 uniform int stage; // Jupiter pressure landmark, from ammonia ice (0) to droplet haze (7).
 uniform highp sampler2D interiorWind; // Signed body-local velocity on the selected deep shell.
-uniform bool iceGiant,waterGiant,solidIce;
+uniform bool iceGiant,waterGiant,solidIce,rapidJove;
 uniform bool liquidRefraction; // Suppress the moving optical distortion for reduced motion.
 uniform bool snowLayer; // Precipitation below the concentrated haze, still on wind channel 1.
 uniform bool hasInteriorWind; // Tank mode falls back to the baked flow.
@@ -82,8 +82,7 @@ float polarRim(vec3 n){
 
 // Diffuse sunlight gives way to red illumination and then disappears. Water
 // clouds retain sharp edges but the low-coverage windows reveal darkness.
-vec3 reflectedLight(vec3 n,vec3 view,vec2 field){
-  float day=dot(view,normalize(vec3(-.52,.42,.8)));
+vec3 reflectedLight(vec3 n,vec3 view,vec2 field,float day){
   float band=smoothstep(.15,.85,mix(.12,.92,field.x));
   float rim=polarRim(n);
   if(stage==0){
@@ -284,10 +283,22 @@ void main(){
   vec2 p=screen/radius;
   float footprint=length(dFdx(p));
   float r2=dot(p,p);
+  vec3 sun=normalize(vec3(-.52,.42,.8));
   if(r2>1.){
     if(solidIce){
       if(r2>1.32) discard;
       pixel=vec4(ICE_ABYSS,opacity*(1.-smoothstep(1.,1.32,r2)));
+      return;
+    }
+    // Approximate the Class I orbital column in the orthographic preview.
+    // Fade with the outer deck so the halo never follows a deeper shell.
+    if(stage==0&&!iceGiant&&!waterGiant){
+      float h=(sqrt(r2)-1.)/.205;
+      if(h>=1.) discard;
+      float day=dot(normalize(p),sun.xy);
+      float light=.01+smoothstep(-.16,.18,day)*(.24+.68*max(0.,day));
+      float fog=1.-exp(-3.*pow(1.-h,2.5));
+      pixel=vec4(vec3(.85,.89,.93)*light,opacity*fog);
       return;
     }
     if(waterGiant||stage<4||r2>2.56) discard;
@@ -337,17 +348,40 @@ void main(){
       color=mix(color,vec3(.38,.64,.609)*(.11+.89*daylight),fog*(.19+.39*(1.-view.z)));
       color=ammoniaWeather(color,eye,ray,windTime,daylight,altitude,altitude,true);
     }
-  }else if(!iceGiant&&!waterGiant&&stage>=3){
+  }else if(!rapidJove&&!iceGiant&&!waterGiant&&stage>=3){
     color=interiorLight(n,view);
   }else{
-    vec3 wind=(polarWindAt(n,deck)*255.-128.)*uPolarWindScale*polarChannel(uPolarLayerFlow,deck);
+    // Bend the low-resolution meridians with sub-cell zonal shear in the sunlit belts.
+    vec3 samplePoint=n;
+    if(stage<2&&uPolarDowndrafts>.5){
+      float shear=cloudNoise(n*vec3(6.,32.,6.)+sin(windTime*.392699)*.35)-.5;
+      samplePoint=normalize(n+vec3(-n.z,0.,n.x)*shear*(8./uPolarSize.x));
+    }
+    vec4 flow=polarFlowAt(samplePoint,deck);
+    vec3 wind=(flow.rgb*255.-128.)*uPolarWindScale*polarChannel(uPolarLayerFlow,deck);
     wind-=n*dot(n,wind);
     vec3 loop=polarWindPhases(windTime);
     vec2 field=uGasHasPhoto>.5?polarAdvected(n,deck,wind,windTime):
       mix(proceduralClouds(normalize(n-wind*loop.y)),proceduralClouds(normalize(n-wind*loop.x)),loop.z);
-    if(iceGiant) color=iceLight(n,view,field,wind,coverage);
+    if(rapidJove){
+      // The spherical solver coordinates keep projected contours aligned at any viewing angle.
+      vec3 streak=normalize(n-.83*wind);
+      float shear=cloudNoise(streak*vec3(7.,36.,7.));
+      float ribbon=cloudNoise(streak*vec3(16.,96.,16.)+2.6*shear);
+      float flow=mix(field.x,smoothstep(.012,.076,length(wind)),.38);
+      float heat=.42*flow+.8*(.44*shear+.36*ribbon+.20*(.5+field.y))+.024*float(deck);
+      vec3 red=mix(vec3(.046,.005,.018),vec3(.77,.042,.009),smoothstep(.43,.72,heat));
+      color=mix(red,vec3(1.48,.49,.047),smoothstep(.70,.99,heat))*(.71+.29*view.z);
+    }else if(iceGiant) color=iceLight(n,view,field,wind,coverage);
     else if(waterGiant) color=waterLight(n,field,wind,coverage);
-    else color=reflectedLight(n,view,field);
+    else {
+      float day=dot(view,sun);
+      color=reflectedLight(n,view,field,day);
+      if(stage<2&&flow.a>0.){
+        float opening=polarOpening(flow.a,field,n.y);
+        color=polarBlue(color,opening,stage==0?1.:.5,max(0.,day));
+      }
+    }
   }
   if((!iceGiant&&!waterGiant)||dot(n,strike.xyz)>0.) color=illuminate(color,n,iceGiant?ICE_FLASH:strikeTint);
   pixel=vec4(color,opacity*coverage);
@@ -375,7 +409,7 @@ function bakeInteriorWind(gl /* Preview context. */, pack /* Wind grid and cap s
   return texture;
 }
 
-export function createCloudGlobe(size) {
+export function createCloudGlobe(size, radiusScale = 1) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const gl = canvas.getContext('webgl2', {antialias:false, depth:false});
@@ -402,7 +436,7 @@ export function createCloudGlobe(size) {
   gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const uniforms = {};
-  for (const name of ['deck','stage','hasInteriorWind','radius','opacity','seconds','windTime','iceGiant','waterGiant','liquidRefraction','snowLayer','solidIce','uIceHeat','uIceCharge',
+  for (const name of ['deck','stage','hasInteriorWind','radius','opacity','seconds','windTime','iceGiant','waterGiant','rapidJove','liquidRefraction','snowLayer','solidIce','uIceHeat','uIceCharge',
     ...Array.from({length:ICE_SCAR_LIMIT},(_,i)=>'uIceScar['+i+']'),'waves','rotation','phases','caps',
     'strike','strikeTint','strikeView','strikeEvent']) {
     uniforms[name] = gl.getUniformLocation(program, name);
@@ -424,6 +458,8 @@ export function createCloudGlobe(size) {
         textures.bind(program, 0, 1);
       }
       const state = decoded.pack.flow_state;
+      const rapid = state.magic?.spin === 6 && state.magic.buoyancy === 4;
+      gl.uniform1i(uniforms.rapidJove, +rapid);
       gl.uniform1i(uniforms.iceGiant, +!!state.iceGiant);
       gl.uniform1i(uniforms.waterGiant, +!!state.waterGiant);
       gl.uniform1i(uniforms.liquidRefraction, +(!!state.waterGiant && !reducedMotion?.matches));
@@ -439,7 +475,7 @@ export function createCloudGlobe(size) {
       const focus = shells[Math.round(position)];
       for (const {index, opacity} of visibleCloudLayers(position, shells.length)) {
         const shell = shells[index];
-        const deepWind = !state.iceGiant && !state.waterGiant && (shell.stage === 3 || shell.stage >= 5) && !!shell.wind;
+        const deepWind = !rapid && !state.iceGiant && !state.waterGiant && (shell.stage === 3 || shell.stage >= 5) && !!shell.wind;
         if (deepWind) {
           if (!interior.has(shell)) interior.set(shell, bakeInteriorWind(gl, decoded.pack, shell));
           gl.bindTexture(gl.TEXTURE_2D, interior.get(shell));
@@ -461,7 +497,7 @@ export function createCloudGlobe(size) {
         }
         gl.uniform1i(uniforms.stage, shell.stage);
         gl.uniform1i(uniforms.deck, shell.deck ?? 0);
-        gl.uniform1f(uniforms.radius, shell.radius);
+        gl.uniform1f(uniforms.radius, shell.radius * radiusScale);
         gl.uniform1f(uniforms.opacity, opacity);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }

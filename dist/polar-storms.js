@@ -1,6 +1,7 @@
 /** @file Animate the tank experiment and the spherical MagIC and RFL previews. */
-import {prepareCloudFlow, prepareMagicWind, magicDeckLevels, magicSpeedContour, flowSpeedContour} from './polar-flow.js';
-import {cloudPhotoDetail,encodePolarClouds,decodePolarClouds} from './polar-clouds.js';
+import {prepareCloudFlow, prepareMagicWind, prepareMagicDowndraft, magicDeckLevels, magicSpeedContour, flowSpeedContour} from './polar-flow.js';
+import {cloudPhotoDetail,encodePolarClouds,decodePolarClouds,samplePolarWind} from './polar-clouds.js';
+import {RAPID_JOVE} from './rapid-jove.js';
 import {ICE_SCAR_LIMIT} from './metallized-ice.js';
 import {createCloudGlobe} from './polar-cloud-globe.js';
 import {JUPITER_PRESSURES_BAR} from './magic-profile.js';
@@ -37,6 +38,27 @@ export function shellFocus(seconds, count){
  const position=start+t*t*(3-2*t);
  const brightness=Array.from({length:count},(_,i)=>.05+.95/(1+3.2*(i-position)**2));
  return {index:Math.round(position),position,brightness};
+}
+
+/** Read the same signed winds and speed scale that flight uses, including both polar caps. */
+export function rapidJoveShells(decoded) {
+ const {pack} = decoded;
+ const {deckLevels, speedScale} = pack.flow_state.magic;
+ const descriptions = [
+  'Fast horizontal flow carries the upper haze past sunset.',
+  'Radial motion peaks near this level in the 33-layer run.',
+  'Mineral hail falls through a second thick cloud bank.',
+  'The day–night temperature wave has faded. Polar winds persist.',
+ ];
+ return pack.layers.map((layer, deck) => {
+  const wind = ({x, y, z}) => samplePolarWind(decoded, [x, y, z], deck);
+  return {
+   deck, stage:deck, level:deckLevels[deck]+1, radius:layer.radius_ratio, parts:[], wind,
+   description:layer.radius_ratio.toFixed(3)+' R · '+descriptions[deck],
+   contour:flowSpeedContour(wind, pack.width, pack.height, 30 * speedScale),
+   color:alpha=>'hsla('+(46-13*deck)+',100%,80%,'+alpha+')',
+  };
+ });
 }
 
 export function initPolarStormsTab(){
@@ -235,8 +257,10 @@ export function initPolarStormsTab(){
  }
 
  const source=$('storms-source'), poles=$('storms-poles');
- let magicWinds, capture, levels=[];
+ let magicWinds, magicDowndrafts, capture, levels=[];
  let spheres=[],highlighted=null,profile=null;
+ const rapid=()=>profile===RAPID_JOVE.layers;
+ const lineKey=$('storms-line-key'),defaultKey=lineKey.textContent;
  const impacts=[];
  const hitIce=$('storms-impact');
  hitIce.onclick=()=>{
@@ -271,7 +295,7 @@ export function initPolarStormsTab(){
   const info=profile?profile[index]:JUPITER_DEPTHS[shell?.stage];
   $('storms-layer-count').textContent=shell?'Layer '+(index+1)+' / '+spheres.length:'No layers selected';
   $('storms-layer-name').textContent=info?.name??'Select a MagIC level';
-  $('storms-layer-physical').textContent=!shell?'':profile?info.description:
+  $('storms-layer-physical').textContent=!shell?'':rapid()?shell.description:profile?info.description:
    pressureLabel(shell.pressureBar)+' · '+info.temperature;
   depth.max=Math.max(1,spheres.length);
   depth.value=index+1;
@@ -283,7 +307,7 @@ export function initPolarStormsTab(){
  function showLevels(reset=false){
   const magic=source.value==='magic';
   $('storms-shells').hidden=!magic||!!profile;
-  spheres=profile?giantShells(magic)
+  spheres=rapid()?rapidJoveShells(decodedClouds):profile?giantShells(magic)
    :magic?levels.filter(level=>level.input.checked):tankDecks;
   elapsed=0;readout=null;
   dirty=true;schedule();
@@ -321,7 +345,7 @@ export function initPolarStormsTab(){
   poles.disabled=source.value!=='magic';
   $('storms-source-note').textContent=poles.disabled
    ? 'Open Advanced Weather below the globe to run MagIC and send its winds here.'
-   : `MagIC step ${capture.step} · radius ${capture.radius.toFixed(3)} R · scaled horizontal wind. RFL loops the motion over 16 animation seconds.`;
+   : `MagIC step ${capture.step} · radius ${capture.radius.toFixed(3)} R · scaled horizontal wind. Blue-gray clearings mark strong downdrafts. RFL loops the motion over 16 animation seconds.`;
   showLevels(true);
   clearCloudPack();
   dirty=true;
@@ -347,6 +371,7 @@ export function initPolarStormsTab(){
   });
   $('storms-levels').replaceChildren(labels);
   levels=next;
+  magicDowndrafts=deckLevels.map(index=>prepareMagicDowndraft(frame,shells[index-level]));
   magicWinds=deckLevels.map(index=>levels[index-level].wind);
   capture={step:frame.step,radius:shells[0].radius,level,deckLevels,
    referencePressureBar:deckLevels.map(index=>shells[index-level].pressureBar),
@@ -356,7 +381,9 @@ export function initPolarStormsTab(){
   updateSource();
  }
  source.onchange=poles.onchange=updateSource;
- function flowState(){return {...(profile===ICE_DEPTHS?{iceGiant:true}:profile===WATER_DEPTHS?{waterGiant:true}:{}),...(source.value==='magic'?{magic:{...capture,poles:poles.value}}:{}),Ro,E,regime:info.regime,m:info.m,time,phaseN,phaseS,storms:gstorms.map(({lat,lon,sigma,gamma,age,life} /* Read the related fields from one entry of `gstorms`. */)=>({lat,lon,sigma,gamma,age,life}))};}
+ function flowState(){
+  if(rapid())return RAPID_JOVE.flow_state;
+  return {...(profile===ICE_DEPTHS?{iceGiant:true}:profile===WATER_DEPTHS?{waterGiant:true}:{}),...(source.value==='magic'?{magic:{...capture,poles:poles.value}}:{}),Ro,E,regime:info.regime,m:info.m,time,phaseN,phaseS,storms:gstorms.map(({lat,lon,sigma,gamma,age,life} /* Read the related fields from one entry of `gstorms`. */)=>({lat,lon,sigma,gamma,age,life}))};}
  function stepGlobe(dt /* Elapsed seconds for this update. */){
   const GOp=.12*(.45+.55*Math.min(1,Ro)); // Scale factor in `phaseN`.
   phaseN+=GOp*dt;phaseS-=GOp*dt;
@@ -404,11 +431,12 @@ export function initPolarStormsTab(){
   }
   if(clouds){
    try{
-    cloudGlobe??=createCloudGlobe(Math.round(2*GR*globe.width/512));
+    // Include the margin around the globe so the scattering rim fits.
+    cloudGlobe??=createCloudGlobe(globe.width,2*GR/512);
     const image=cloudGlobe.draw(decodedClouds,shells,focus.position,{
      yaw,pitch,time,phaseN,phaseS,impacts,lightning:lightning.getAttribute('aria-pressed')==='true',
     });
-    gctx.drawImage(image,GCX-GR,GCY-GR,GR*2,GR*2);
+    gctx.drawImage(image,0,0,512,512);
     if(enabled(lines)&&shells.length){
      const outer=Math.floor(focus.position),fade=focus.position-outer;
      drawLines(shells[outer],1-fade,true);
@@ -504,7 +532,7 @@ export function initPolarStormsTab(){
     if(y*sp1+depth*cp1<=0)return null;
     return [GCX+radius*(x*cy1+z*sy1),GCY-radius*(y*cp1-depth*sp1)];
    };
-   const tankAt=sign=>source.value!=='magic'||poles.value==='both'||poles.value===(sign>0?'north':'south');
+   const tankAt=sign=>!rapid()&&(source.value!=='magic'||poles.value==='both'||poles.value===(sign>0?'north':'south'));
    gctx.beginPath();
    for(let i=0;i<line.length;i+=6){
     if(sphere.wind&&Math.abs(line[i+1])>.906308&&tankAt(line[i+1]))continue;
@@ -586,11 +614,16 @@ export function initPolarStormsTab(){
   let drew=false; // Track the drew state during `tick`.
   if(!paused){
    time+=dt;
-   if(view==='dye'){stepDye(dt);drawDye();drew=true;}
-   else if(now-lastPaint>110){paintBands();lastPaint=now;drew=true;}
+   if(!rapid()){
+    if(view==='dye'){stepDye(dt);drawDye();drew=true;}
+    else if(now-lastPaint>110){paintBands();lastPaint=now;drew=true;}
+   }
    stepGlobe(dt);drawGlobe();drew=true;
   }
-  if(dirty&&!drew){if(view==='dye')drawDye();else{paintBands();lastPaint=now;}drawGlobe();}
+  if(dirty&&!drew){
+   if(!rapid()){if(view==='dye')drawDye();else{paintBands();lastPaint=now;}}
+   drawGlobe();
+  }
   dirty=false;
   if(!paused)schedule();
  }
@@ -691,7 +724,9 @@ export function initPolarStormsTab(){
   $('storms-rfl').setAttribute('aria-pressed',String(clouds));
   lightning.hidden=!clouds;
   globe.setAttribute('aria-label',clouds?'RFL cloud decks. Drag or use arrow keys to rotate.':originalGlobeLabel);
-  appearance.textContent=clouds
+  appearance.textContent=rapid()
+   ? 'Orbit 40 · MagIC levels 5, 11, 13 and 17. The cloud animation follows the saved horizontal winds.'
+   :clouds
    ? profile?'Use Impact ice on the final layer to fracture the glass and trigger lightning.':'Lightning peaks at 55 bar. Green flashes end at MagIC L8. The two metallic layers have no lightning.'
    : contourHint;
   dirty=true;schedule();
@@ -702,6 +737,7 @@ export function initPolarStormsTab(){
   if(!decodedClouds&&!$('storms-cloud-build').disabled)await buildCloudPack();
  };
  function clearCloudPack(){
+  if(rapid())return; // A preset switch restores the previous custom controls and field.
   invalidatePack();
   if(active&&showClouds)rebuild=setTimeout(buildCloudPack,180);
  }
@@ -779,23 +815,30 @@ export function initPolarStormsTab(){
   canvas.setAttribute('aria-label',bakedClouds.layers[layer].name+' coverage map, north at top. Bright areas have more clouds.');
  }
  $('storms-cloud-build').onclick=buildCloudPack;
+ function displayPack(pack){
+  decodedClouds=decodePolarClouds(pack);
+  bakedClouds=pack;
+  for(const option of $('storms-cloud-layer').options??[]){
+   option.textContent=pack.layers[Number(option.value)].name;
+  }
+  previewCloudPack();
+  $('storms-cloud-download').disabled=false;
+ }
  async function buildCloudPack(){
+  if(rapid())return;
   const button=$('storms-cloud-build');
   invalidatePack();
   button.disabled=true;
   $('storms-cloud-status').textContent='Baking spherical cloud coverage and wind…';
   const build=revision, files=photos.map(input=>input.files[0]);
   const snapshot=flowState(); // Carry the result of `flowState` into `pack`.
-  const options={magicWinds,width:Number($('storms-cloud-resolution').value)||128,seed:Number($('storms-cloud-seed').value),coverage:Number($('storms-cloud-coverage').value)}; // Bundle the settings used by `pack`.
+  const options={magicWinds,magicDowndrafts,width:Number($('storms-cloud-resolution').value)||128,seed:Number($('storms-cloud-seed').value),coverage:Number($('storms-cloud-coverage').value)}; // Bundle the settings used by `pack`.
   try{
    await new Promise(resolve /* Resume once the timer fires. */=>setTimeout(resolve,0));
    if(files.some(Boolean))options.detail=await readDetail(files);
    if(build!==revision)return;
-   const pack=encodePolarClouds(snapshot,options); /* Supply `width`, `height` to `decodedClouds`. */decodedClouds=decodePolarClouds(pack);bakedClouds=pack;
-   for(const option of $('storms-cloud-layer').options??[]){
-    option.textContent=pack.layers[Number(option.value)].name;
-   }
-   previewCloudPack();$('storms-cloud-download').disabled=false;
+   const pack=encodePolarClouds(snapshot,options);
+   displayPack(pack);
    if(showClouds)setAppearance(true);
    const kb=Math.ceil(new Blob([JSON.stringify(pack)]).size/1024); // Intermediate value for the control’s textContent in `$.onclick`.
    $('storms-cloud-status').textContent=`${snapshot.magic ? 'MagIC step '+snapshot.magic.step+' · tank caps: '+snapshot.magic.poles : 'Captured at '+snapshot.time.toFixed(1)+' s'} · four ${pack.width} × ${pack.height} cloud decks${pack.detail?' · 2048 × 1024 photo detail':''} · ${kb} KB. Ready to download.`;
@@ -824,13 +867,18 @@ export function initPolarStormsTab(){
    active=on;
    stop();clearTimeout(rebuild);
    if(!on)return;
-   const next=mode==='ice'?ICE_DEPTHS:mode==='water'?WATER_DEPTHS:null;
+   const next=mode==='rapid-jove'?RAPID_JOVE.layers:mode==='ice'?ICE_DEPTHS:mode==='water'?WATER_DEPTHS:null;
    if((!spheres.length&&source.value==='tank')||profile!==next){
     profile=next;
     impacts.length=0;
-    $('storms-profile').textContent=mode==='water'?'WATER GIANT':mode==='ice'?'ICE GIANT':'JUPITER PRESSURE PROFILE';
-    showLevels(true);
     invalidatePack();
+    if(rapid()){
+     displayPack(RAPID_JOVE);
+     $('storms-cloud-status').textContent='Flight preset · MagIC step 10,240 · four 128 × 64 wind maps';
+    }
+    lineKey.textContent=rapid()?'Lines trace a horizontal speed of 30 in MagIC units at every depth.':defaultKey;
+    $('storms-profile').textContent=rapid()?'RAPID JOVE':mode==='water'?'WATER GIANT':mode==='ice'?'ICE GIANT':'JUPITER PRESSURE PROFILE';
+    showLevels(true);
    }
    setAppearance(showClouds);
    if(showClouds&&!decodedClouds&&!$('storms-cloud-build').disabled)buildCloudPack();

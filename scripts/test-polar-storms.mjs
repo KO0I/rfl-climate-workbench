@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {initPolarStormsTab} from '../dist/polar-storms.js';
+import {decodePolarClouds} from '../dist/polar-clouds.js';
+import {RAPID_JOVE} from '../dist/rapid-jove.js';
+import {initPolarStormsTab, rapidJoveShells} from '../dist/polar-storms.js';
 import {classifyPolarStorm,regimeFromWorld} from '../dist/storm-regime.js';
 const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
 const app=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
@@ -131,4 +133,21 @@ test('water giant descends through both seas before reaching the glass', t=>{
  assert.equal($('storms-layer-name').textContent,'Methane cirrus');
  assert.equal($('storms-lines').disabled,false);
  h.api.setActive(false);
+});
+
+test('Rapid Jove traces speed 30 in solver units at all four flight depths', () => {
+  const layers = rapidJoveShells(decodePolarClouds(RAPID_JOVE)); // Actual flight preset.
+  assert.deepEqual(layers.map(layer => layer.level), [5, 11, 13, 17]);
+  assert.deepEqual(layers.map(layer => layer.radius.toFixed(3)), ['0.985', '0.911', '0.877', '0.800']);
+  for (const layer of layers) {
+    const speeds = []; // Marching triangles interpolate between sampled speeds.
+    for (let i = 0; i < layer.contour.length; i += 3) {
+      const [x, y, z] = layer.contour.subarray(i, i + 3);
+      const speed = Math.hypot(...layer.wind({x, y, z})) / RAPID_JOVE.flow_state.magic.speedScale;
+      speeds.push(speed);
+    }
+    speeds.sort((a, b) => a - b);
+    assert.ok(speeds.length > 0 && speeds.length % 2 === 0);
+    assert.ok(Math.abs(speeds[speeds.length / 2] - 30) < .5);
+  }
 });
