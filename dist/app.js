@@ -54,11 +54,11 @@ const gasTab=initMagicTab({sendWind(frame, shells, level) {
  showTab('storms');
  $('storms-poles').focus();
 }, beforeRun:()=>{if(state==='loading')reset();else if(state==='running')togglePause();}}); // Provide `setActive` for climate workbench app.
-const saturnTab=initSaturnTab(); // Provide `setPreset` for climate workbench app.
+const saturnTab=initSaturnTab();
 const stormsTab=initPolarStormsTab(); // Provide `setActive` for climate workbench app.
 function syncGasMode(){
  const mode=$('gas-mode').value;
- const approximate=['saturn','jupiter'].includes(mode);
+ const approximate=mode==='jupiter';
  const on=activeTab==='storms';
  document.body.classList.toggle('saturn-mode',on&&approximate);
  $('saturn-controls').hidden=$('saturn-output').hidden=!approximate;
@@ -67,11 +67,10 @@ function syncGasMode(){
  $('storms-settings').hidden=approximate||rapid;
  $('rapid-info').hidden=!rapid;
  $('storms-lab').hidden=$('storms-custom-clouds').hidden=$('storms-cloud-build').hidden=rapid;
- if(approximate)saturnTab.setPreset(mode);
  syncAdvancedWeather();
  saturnTab.setActive(on&&approximate);
  stormsTab.setActive(on&&!approximate,mode);
- if(on)$('model-resolution').textContent=approximate?(mode==='jupiter'?'Jupiter-like':'Saturn-like')+' · animated approximation'
+ if(on)$('model-resolution').textContent=approximate?'Jupiter-like · animated approximation'
   :rapid?'Rapid Jove · MagIC 6× spin · 4× buoyancy'
   :mode==='water'?'Water giant · thunderstorms':mode==='ice'?'Ice giant · methane cirrus':'Class I · Jupiter pressure layers';
 }

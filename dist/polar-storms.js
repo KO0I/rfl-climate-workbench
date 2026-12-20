@@ -286,17 +286,33 @@ export function initPolarStormsTab(){
  depth.oninput=()=>seek(Number(depth.value)-1);
  $('storms-up').onclick=()=>seek(Number(depth.value)-2);
  $('storms-down').onclick=()=>seek(Number(depth.value));
+ // Stack the possible captions in one invisible grid cell. The browser sizes
+ // each row to its tallest wrapped text, including after font or width changes.
+ function reserveLayerSpace(field,values){
+  const reserve=field.nextElementSibling;
+  if(!reserve)return;
+  reserve.replaceChildren(...values.map(value=>{
+   const span=document.createElement('span');
+   span.textContent=value;
+   return span;
+  }));
+ }
+ function layerCaption(shell,index){
+  const info=profile?profile[index]:JUPITER_DEPTHS[shell.stage];
+  return {name:info.name,description:rapid()?shell.description:profile?info.description:
+   pressureLabel(shell.pressureBar)+' · '+info.temperature};
+ }
  function updateDepth(index){
   const shell=spheres[index];
-  hitIce.hidden=!shell?.solid||!showClouds;
+  hitIce.hidden=!showClouds||(profile!==ICE_DEPTHS&&profile!==WATER_DEPTHS);
+  hitIce.disabled=!shell?.solid;
   lines.disabled=!!(shell?.solid||shell?.liquid);
   if(readout===shell)return;
   readout=shell;
-  const info=profile?profile[index]:JUPITER_DEPTHS[shell?.stage];
+  const info=shell&&layerCaption(shell,index);
   $('storms-layer-count').textContent=shell?'Layer '+(index+1)+' / '+spheres.length:'No layers selected';
   $('storms-layer-name').textContent=info?.name??'Select a MagIC level';
-  $('storms-layer-physical').textContent=!shell?'':rapid()?shell.description:profile?info.description:
-   pressureLabel(shell.pressureBar)+' · '+info.temperature;
+  $('storms-layer-physical').textContent=info?.description??'';
   depth.max=Math.max(1,spheres.length);
   depth.value=index+1;
   depth.setAttribute('aria-valuetext',info?.name??'None');
@@ -309,6 +325,9 @@ export function initPolarStormsTab(){
   $('storms-shells').hidden=!magic||!!profile;
   spheres=rapid()?rapidJoveShells(decodedClouds):profile?giantShells(magic)
    :magic?levels.filter(level=>level.input.checked):tankDecks;
+  const captions=spheres.map(layerCaption);
+  reserveLayerSpace($('storms-layer-name'),captions.map(c=>c.name));
+  reserveLayerSpace($('storms-layer-physical'),captions.map(c=>c.description));
   elapsed=0;readout=null;
   dirty=true;schedule();
   if(!showClouds)seedShells(reset);

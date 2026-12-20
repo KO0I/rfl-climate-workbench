@@ -86,9 +86,10 @@ test('layer controls swap, edits survive restoration, and inactive views stop dr
  $('saturn-layer').value='3';$('saturn-layer').onchange();h.step();
  assert.equal($('saturn-current-layer').textContent,'Water ice');assert.ok($('saturn-ior'));assert.ok(!$('saturn-palette'));
  assert.ok(!$('saturn-poles').hidden);assert.match($('saturn-north').attrs['aria-label'],/Water ice/);
+ $('saturn-peel').onclick();h.step();assert.equal($('saturn-current-layer').textContent,'Molecular hydrogen & helium');
  $('saturn-peel').onclick();h.step();assert.equal($('saturn-current-layer').textContent,'Metallic hydrogen');assert.ok($('saturn-peel').disabled);assert.ok($('saturn-poles').hidden);assert.ok(!$('saturn-ior'));assert.ok($('saturn-reflection'));
  $('saturn-layer').value='0';$('saturn-layer').onchange();assert.equal($('saturn-color').value,'#aabbcc');
- $('saturn-reset-layer').onclick();assert.equal($('saturn-color').value,configs[0].color);
+ $('saturn-reset-layer').onclick();assert.equal($('saturn-color').value,jovian[0].color);
  h.api.setActive(false);assert.equal(h.frames.size,0);h.api.setActive(true);assert.ok(h.frames.size>0);
  h.doc.hidden=true;h.events.get('visibilitychange')();assert.equal(h.frames.size,0);h.api.setActive(false);
 });
@@ -170,10 +171,12 @@ test('Jupiter cloud tops wrap, freeze, retain detail over time and respond to ap
  }
 });
 
-test('switching Jupiter and Saturn preserves each layer, material, and camera state',t=>{
+test('Jupiter is the only cutaway preset and retains edits when reopened',async t=>{
+ const html=await readFile(new URL('../dist/index.html',import.meta.url),'utf8');
+ const presets=html.match(/<select id="gas-mode">(.+?)<\/select>/)[1];
+ assert.doesNotMatch(presets,/value="saturn"/);
+ assert.match(presets,/value="jupiter"/);
  const h=harness(t),{$}=h;h.api.setActive(true);h.step();
- $('saturn-color').value='#aabbcc';$('saturn-color').listeners.get('input')();
- h.api.setPreset('jupiter');h.step();
  assert.match($('gas-object-name').textContent,/JUPITER/);assert.match($('saturn-layer-number').textContent,/6$/);
  assert.equal($('saturn-layer-list').querySelectorAll('button').length,6);assert.ok($('saturn-rings').hidden);
  $('saturn-layer').value='3';$('saturn-layer').onchange();h.step();
@@ -183,11 +186,7 @@ test('switching Jupiter and Saturn preserves each layer, material, and camera st
  $('saturn-color').value='#18c7bf';$('saturn-color').listeners.get('input')();
  $('saturn-emission').value='1.8';$('saturn-emission').listeners.get('input')();
  $('saturn-zoom').value='1.5';$('saturn-zoom').oninput();h.step();const before=h.images.get('saturn-globe');
- h.api.setPreset('saturn');h.step();
- assert.equal($('saturn-color').value,'#aabbcc');assert.ok(!$('saturn-rings').hidden);assert.ok(!$('saturn-emission'));
- $('saturn-layer').value='3';$('saturn-layer').onchange();
- assert.equal(Number($('saturn-ior').value),1.5);assert.equal(Number($('saturn-scatter').value),.15);
- h.api.setPreset('jupiter');h.step();
+ h.api.setActive(false);h.api.setActive(true);h.step();
  assert.equal($('saturn-layer').value,'3');assert.equal($('saturn-color').value,'#18c7bf');assert.equal(Number($('saturn-emission').value),1.8);
  assert.equal(Number($('saturn-zoom').value),1.5);assert.deepEqual(h.images.get('saturn-globe'),before);
  $('saturn-peel').onclick();h.step();assert.equal($('saturn-current-layer').textContent,'Molecular hydrogen & helium');assert.ok($('saturn-opacity'));assert.ok($('saturn-poles').hidden);
@@ -195,6 +194,5 @@ test('switching Jupiter and Saturn preserves each layer, material, and camera st
  $('saturn-restore').onclick();h.step();$('saturn-restore').onclick();h.step();assert.deepEqual(h.images.get('saturn-globe'),before);
  $('saturn-neutral').onclick();assert.equal($('saturn-color').value,'#26b6b0');assert.equal(Number($('saturn-emission').value),1.2);assert.equal(Number($('saturn-scatter').value),.5);
  $('saturn-reset').onclick();h.step();assert.equal($('saturn-layer').value,'0');assert.equal($('saturn-rings').attrs['aria-pressed'],'false');
- h.api.setPreset('saturn');assert.equal($('saturn-layer').value,'3');$('saturn-layer').value='0';$('saturn-layer').onchange();assert.equal($('saturn-color').value,'#aabbcc');
  h.api.setActive(false);assert.equal(h.frames.size,0);
 });
