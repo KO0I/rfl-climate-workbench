@@ -1,10 +1,16 @@
+/* Sand Regular, GPL-3.0 with font embedding permission.
+   Source: https://github.com/KO0I/sand-font/tree/fe269825c8e327688f8960756ad0c327df30c070 */
+code, pre, kbd, samp { font-family: Sand, monospace; }
+@font-face {
+  font-family: Sand;
+  src: url('./sand/Sand-Regular.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
 /* Theme matched to https://chipchirp.digital/css/main.css (September 2026).
    The palette belongs to the interface; scientific and planetary colors stay
-   in their original renderers and legend gradients. Inter is served locally. */
-@font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;src:url('./fonts/inter-400.woff') format('woff')}
-@font-face{font-family:Inter;font-style:normal;font-weight:500;font-display:swap;src:url('./fonts/inter-500.woff') format('woff')}
-@font-face{font-family:Inter;font-style:normal;font-weight:700;font-display:swap;src:url('./fonts/inter-700.woff') format('woff')}
-@font-face{font-family:Inter;font-style:normal;font-weight:900;font-display:swap;src:url('./fonts/inter-900.woff') format('woff')}
+   in their original renderers and legend gradients. Sand is served locally. */
 
 :root{
  --theme-background:#0f0e15;
@@ -23,7 +29,7 @@
  --theme-control-border:#796580;
  --theme-overlay:#09080fe6;
  --theme-shadow:0 5px 10px rgba(0,0,0,.5);
- font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",sans-serif;
+ font-family:Sand,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",sans-serif;
  color-scheme:dark;
  background:var(--theme-background);
  color:var(--theme-text);

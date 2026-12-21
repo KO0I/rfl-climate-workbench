@@ -492,16 +492,16 @@ export function initPolarStormsTab(){
   gctx.save();
   const depth=profile?profile[index]:JUPITER_DEPTHS[layer.stage]; // Keep atmospheric labels separate from solver radii.
   if(clouds&&!profile){
-   gctx.font='600 16px system-ui, sans-serif';
+   gctx.font='600 16px Sand, sans-serif';
    gctx.fillStyle=keyColor;
    gctx.fillText(depth.name,20,30);
-   gctx.font='14px system-ui, sans-serif';
+   gctx.font='14px Sand, sans-serif';
    gctx.textAlign='right';
    gctx.fillText(depth.temperature,492,30);
    gctx.textAlign='left';
    gctx.fillText(depth.depth+' below 1 bar',20,470);
   }
-  gctx.font='600 14px system-ui, sans-serif';
+  gctx.font='600 14px Sand, sans-serif';
   gctx.fillStyle=layer.color(1);
   gctx.fillText(profile?depth.name+(layer.level?' · L'+layer.level:''):layer.label?.textContent??pressureLabel(layer.pressureBar),20,491);
   const spacing=Math.min(22,235/Math.max(1,shells.length-1));

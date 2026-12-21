@@ -28,5 +28,5 @@ export function drawCubeMap(canvas,texture,projection='cube',size=256){
  const ctx=canvas.getContext('2d');ctx.fillStyle='#0a1221';ctx.fillRect(0,0,width,height);
  const positions=all?[['nx',0,1],['pz',1,1],['px',2,1],['nz',3,1],['py',1,0],['ny',1,2]]:[[projection,0,0]];
  const font=Math.max(14,Math.round(14*width/(canvas.clientWidth||width)));
- for(const [face,col,row] of positions){const image=ctx.createImageData(size,size);image.data.set(cubePixels(texture,face,size));ctx.putImageData(image,col*size,row*size);ctx.strokeStyle='#91a7bd';ctx.lineWidth=1;ctx.strokeRect(col*size+.5,row*size+.5,size-1,size-1);if(all){ctx.fillStyle='#0a1221df';ctx.fillRect(col*size+7,row*size+7,font*2.5,font*1.7);ctx.fillStyle='#e3edf9';ctx.font=font+'px system-ui';ctx.fillText(cubeNames[face].split(' · ')[0],col*size+14,row*size+font*1.4);}}
+ for(const [face,col,row] of positions){const image=ctx.createImageData(size,size);image.data.set(cubePixels(texture,face,size));ctx.putImageData(image,col*size,row*size);ctx.strokeStyle='#91a7bd';ctx.lineWidth=1;ctx.strokeRect(col*size+.5,row*size+.5,size-1,size-1);if(all){ctx.fillStyle='#0a1221df';ctx.fillRect(col*size+7,row*size+7,font*2.5,font*1.7);ctx.fillStyle='#e3edf9';ctx.font=font+'px Sand, system-ui';ctx.fillText(cubeNames[face].split(' · ')[0],col*size+14,row*size+font*1.4);}}
 }
